@@ -10,3 +10,8 @@ body.comparison-map #markers .pin[aria-pressed=true]{color:#a4442d;outline:2px s
 body.comparison-map.shared-overview #reset{display:none!important}
 body.comparison-map #relation-labels .path-name{background:none;border:0;border-radius:0;box-shadow:none;padding:0;pointer-events:none;font:650 13px/1.1 system-ui;text-shadow:-1px -1px 1px #eff4ef,1px 1px 1px #eff4ef,0 0 4px #fff}
 body.comparison-map #relation-labels .path-name.vertical{writing-mode:vertical-rl;letter-spacing:.12em}
+/* Trace the street centreline without painting over the mapped lane at high zoom. */
+body.comparison-map #relations-overlay .context-street{
+  fill:none;stroke:#627c70;stroke-width:2px;vector-effect:non-scaling-stroke;
+  stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round;opacity:.78;
+}

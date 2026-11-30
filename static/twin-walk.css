@@ -61,3 +61,11 @@
 #sw-walk footer p{max-width:30ch}#sw-walk footer button{background:transparent;border:0}
 .sw-credit{display:block;text-align:right;padding:0 18px 8px;color:#52695e;font-size:11px}
 .sw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sw-walk[data-phase=link] #sw-trail{stroke:#52776a;stroke-width:.62;stroke-dasharray:1.3 1}
+#sw-walk[data-phase=link] #sw-ink{stroke:#985235;stroke-width:.76}
+#sw-walk[data-phase=link] #sw-next{color:#244840;border-bottom:1px solid #9caea3;border-radius:0}
+/* One stable map window across the two walking readers; the optional
+   side-by-side historical comparison retains its own wider layout. */
+#sw-walk[open],#tw-walk[open]:not([data-mode=pair]){width:min(740px,96vw);max-height:94dvh;top:3dvh;bottom:auto;margin:0 auto}
+#sw-walk header,#tw-walk:not([data-mode=pair]) .tw-head{height:82px;box-sizing:border-box}
+#tw-walk:not([data-mode=pair]) .tw-map{height:min(53dvh,450px);max-height:none}

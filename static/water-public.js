@@ -4,6 +4,13 @@ const run=()=>{
  const q=s=>document.querySelector(s),map=q('.comparison');if(!map)return;
  const el=(tag,txt)=>Object.assign(document.createElement(tag),txt?{textContent:txt}:{});
  const cmd=el('div');cmd.className='water-command';map.before(cmd);
+ // Keep a normal, shareable link even before the maps and their data are ready.
+ const walk=q('#shared-walk-entry'),walkBase='eight/eight.html';
+ function linkWalk(id){if(!walk)return;const hash=/^H0[1-8]$/.test(id||'')?'#walk-'+id:'';
+   walk.setAttribute('href',walkBase+hash)}
+ if(walk){cmd.append(walk);linkWalk(q('#bridge-list [data-bridge][aria-pressed="true"]')?.dataset.bridge||(!location.hash&&new URLSearchParams(location.search).get('bridge')));
+   q('#bridge-list')?.addEventListener('click',e=>{const b=e.target.closest('button');if(b)linkWalk(b.dataset.bridge)});
+ }
  function menu(label,nodes){const d=el('details'),s=el('summary',label),box=el('div');d.append(s,box);nodes.filter(Boolean).forEach(n=>box.append(n));cmd.append(d);return d}
  const picker=menu('选择桥梁',[q('.bridge-matches')]);picker.className='water-picker';
  const trigger=picker.querySelector('summary');
@@ -39,7 +46,7 @@ const run=()=>{
    const evidence=card()?.querySelector('details');
    if(evidence){e.preventDefault();evidence.open=true;evidence.querySelector('summary')?.focus();evidence.scrollIntoView({block:'center'})}
  });
- window.addEventListener('comparison-context',e=>{if(picker.open&&picker.contains(document.activeElement))close();else picker.open=false;selected=e.detail?.bridge;update()});
+ window.addEventListener('comparison-context',e=>{if(picker.open&&picker.contains(document.activeElement))close();else picker.open=false;selected=e.detail?.bridge;linkWalk(selected?.id);update()});
  fetch('data/pingjiang-bridge-kb.json?v=20261111rag1').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{kb=data;update()}).catch(()=>{});
  const main=q('header .brand');if(main){main.textContent='← 平江总图';main.href='water/cover.html#bridge'}
  const nav=q('header nav');if(nav){nav.replaceChildren();for(const [label,path] of [['八桥水巷','visitor-compare.html'],['耦园','../exhibit/garden-scene.html'],['昆曲','../exhibit/stage-scene.html'],['自由浏览','water/browse.html']]){const a=el('a',label);a.href=path;nav.append(a)}}

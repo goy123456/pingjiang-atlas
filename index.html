@@ -1,3 +1,8 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>平江文化图志</title>
-<script>const eight='static/visitor-compare.html',cover='static/water/cover.html';const routes={home:cover,map:'static/water/browse.html',compare:eight,bridge:eight,garden:cover+'#garden',stage:cover+'#stage'};const route=location.hash.slice(1);location.replace(Object.hasOwn(routes,route)?routes[route]:eight+(/^walk-H0[1-8]$/.test(route)?location.hash:''));</script>
-<noscript><a href="static/water/cover.html">平江总图</a> · <a href="static/visitor-compare.html">八桥古今对照</a> · <a href="static/water/browse.html">自由浏览</a></noscript></html>
+<script>
+const walk='static/eight/eight.html',compare='static/visitor-compare.html',cover='static/water/cover.html';
+const routes={home:cover,map:'static/water/browse.html',compare,bridge:compare,garden:cover+'#garden',stage:cover+'#stage'};
+const key=location.hash.slice(1);
+location.replace(Object.hasOwn(routes,key)?routes[key]:walk+(/^walk-H0[1-8](?:\/t?[wl]\d{1,4})?$/.test(key)?location.hash:''));
+</script>
+<noscript><a href="static/eight/eight.html">八桥步行</a> · <a href="static/visitor-compare.html">古今对照</a> · <a href="static/water/cover.html">平江总图</a></noscript></html>

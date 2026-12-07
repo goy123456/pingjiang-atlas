@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>八桥步行 · 平江文化图志</title><link rel="stylesheet" href="eight.css"></head><body>
+<main>
+ <header><div class="mast"><span class="seal" aria-hidden="true">平江</span><span>平江文化图志</span></div><span class="folio"><a href="../water/cover.html">平江总图 ↗</a></span></header>
+ <section class="heading"><div><span class="folio" id="number">第一站 ／ 共八站</span><h1 id="name">保吉利桥</h1></div>
+ <div class="map-tools"><button id="overview" aria-label="八桥全览" aria-pressed="false" aria-controls="mapbox" disabled><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m2 4 5-2 6 2 5-2v14l-5 2-6-2-5 2zM7 2v14m6-12v14"/></svg><span>八桥全览</span></button><label class="select-label"><span>八桥目录</span><select id="picker" aria-label="选择八桥站点" disabled></select></label></div></section>
+ <div class="spread">
+  <section class="mapbox" id="mapbox" aria-label="桥街巷步行地图">
+   <canvas id="map" aria-label="小人在河巷地图上行走" role="img"></canvas>
+   <nav id="stations-overlay" aria-label="总图上的八座桥" hidden><svg id="leaders" aria-hidden="true"></svg></nav>
+   <span class="north" aria-hidden="true">↑ 北</span><span id="maplabel" class="maplabel"></span>
+  </section>
+  <aside><div class="route"><span class="folio" id="route-kind">步行方向</span><p id="landings"></p><p class="geog" id="relation"></p></div>
+   <figure id="photo-plate"><div class="photo-head"><span id="phototag">现场图版</span><span class="photo-controls"><button id="prev-photo" aria-label="上一张照片">‹</button><span id="count"></span><button id="next-photo" aria-label="下一张照片">›</button></span></div>
+    <a id="full" target="_blank" rel="noopener" title="打开所示原照"><span class="print"><img id="photo-a" alt=""><img id="photo-b" alt="" aria-hidden="true"></span></a>
+    <figcaption id="photo-label"></figcaption>
+   </figure><section id="place-note" class="place-note" aria-label="桥位札记" hidden><span class="folio">桥位札记</span><p id="place-note-text"></p></section>
+   <details id="sources"><summary>看依据</summary><div id="source-list"></div></details>
+  </aside>
+ </div>
+ <section class="transport" aria-label="步行播放"><button id="go" disabled>开始步行</button><input type="range" id="progress" min="0" max="1000" step="1" value="0" aria-label="本段步行进度" disabled><button id="next" disabled>走向下一座</button></section>
+ <footer><div class="switches"><label><input type="checkbox" id="chain" checked> 连走八桥</label><label><input type="checkbox" id="photos" checked> 随步显影</label></div><a id="compare" href="../visitor-compare.html?bridge=H01">古今对照 ↗</a></footer>
+ <p id="notice" role="status" aria-live="polite"></p><noscript>请启用 JavaScript 后观看步行图册。</noscript>
+</main><script src="eight-geometry.js"></script><script src="eight-stations.js"></script><script src="eight-local-osm.js"></script><script src="eight-scenes.js"></script><script src="eight.js"></script></body></html>

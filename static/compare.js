@@ -166,5 +166,12 @@ fetch('/pingjiang-atlas/static/data/pingjiang-bridge-matches.json?v=20261018').t
  };list.append(start);
  evidence.textContent=visitor?'':'桥位按新底图人工定位，非测绘配准。';
  if(pendingSelection)syncSelection(pendingSelection);
+ // Entry from the walking atlas: select this bridge without opening a walk dialog.
+ const fromWalk=new URLSearchParams(location.search).get('bridge');
+ if(!location.hash&&/^H0[1-8]$/.test(fromWalk||'')){
+   list.querySelector('[data-bridge="'+fromWalk+'"]')?.click();
+   const frame=document.querySelector('iframe');
+   frame?.addEventListener('load',()=>{if(pendingSelection?.id===fromWalk)frame.contentWindow.postMessage({type:'select-bridge',id:fromWalk},location.origin)},{once:true});
+ }
 }).catch(()=>{document.getElementById('bridge-evidence').textContent='对照清单暂未加载，请刷新重试。'});
 })();

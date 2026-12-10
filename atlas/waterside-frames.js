@@ -31,8 +31,8 @@
       seam: [[.036,.861,455.01,837.541],[.150,.788,457.668,837.088],
         [.292,.735,460.979,836.525],[.425,.675,464.081,835.997],
         [.503,.642,465.900,835.687]],
-      foreground: [.09,.88], mouth: [465.90,835.69,.14,2.75],
-      height: .96, focus: [.095,.405,.555,.797], dates: [.29,.17,.40]
+      foreground: [.07,.66], mouth: [464.95,835.69,.139,1.46],
+      height: .96, focus: [.052,.54,.49,.82], dates: [.29,.17,.40]
     }
   };
 
@@ -71,8 +71,17 @@
         [.86,.195,.57,.76],[1,.28,.59,.78]],
       rows:[[0,.34,.70],[.20,.21,.73],[.37,.14,.77],[.51,.085,.82],
         [.68,.025,.76],[.81,-.02,.67],[.94,.04,.54],[1,.12,.50]],
-      side:.16, top:.19, bottom:.135, background:.51, reflection:.21,
-      origin:.32
+      side:.16, top:.19, bottom:.135, background:.51, reflection:.15,
+      origin:.32,
+      // Tops of the posts and the lower panels between them, measured on
+      // the 540 × 375 print. The registration above follows their feet.
+      railTop:[[0,286],[14,283],[18,267],[32,266],[35,280],[57,275],
+        [60,257],[71,256],[74,269],[94,262],[96,248],[105,247],
+        [108,258],[128,250],[131,240],[139,239],[142,248],[169,244],
+        [172,236],[179,236],[181,243],[189,241],[192,232],[200,231],
+        [203,239],[208,237],[211,229],[216,228],[218,234],[221,232],
+        [223,226],[228,226],[230,231],[236,225],[244,236],[259,235],
+        [272,238],[540,232]].map(([x,y])=>[x/540,y/375])
     }
   };
 
@@ -118,6 +127,7 @@
     const m=mask.getContext('2d'),matte=m.createImageData(w,h);
     const cols=Array.from({length:w},(_,x)=>
       [1,2,3].map(c=>sampleProfile(edge.columns,(x+.5)/w,c)));
+    const railTops=edge.railTop && contact.map((_,x)=>sampleProfile(edge.railTop,(x+.5)/w,1));
     for(let y=0;y<h;y++){
       const v=(y+.5)/h,left=sampleProfile(edge.rows,v,1),right=sampleProfile(edge.rows,v,2);
       for(let x=0;x<w;x++){
@@ -131,9 +141,19 @@
         // Restore the mapped foreground where the pavement or open water
         // continues under the contact. The east bank also stays in front.
         const c=contact[x],depth=(v-c.v)*geometry.height,worldY=c.bank+depth;
-        const foreground=1-ease((depth-front)/(fadeEnd-front));
+        let foreground=1-ease((depth-front)/(fadeEnd-front));
         const atMouth=1-ease((c.x-mx-(worldY-my)*bankSlope)/mouthFade);
-        matte.data[(y*w+x)*4+3]=Math.round(255*sides*skirt*above*below*foreground*atMouth);
+        let subject=sides*skirt*above;
+        if(railTops){
+          const stone=ease((v-railTops[x]+.009)/.020);
+          const ends=ease((u-.006)/.028)*ease((.493-u)/.085);
+          const backdrop=subject*(.46+.22*ease((v-railTops[x]+.20)/.20));
+          subject=backdrop+(1-backdrop)*stone*ends;
+          // The dark water beneath the nearest foot ends at today's paving.
+          const westToe=ease((.125-u)/.065);
+          foreground*=1-westToe*ease((depth+.12)/.41);
+        }
+        matte.data[(y*w+x)*4+3]=Math.round(255*subject*below*foreground*atMouth);
       }
     }
     m.putImageData(matte,0,0);
@@ -151,11 +171,14 @@
     // opacity field is resampled as the walker moves; the photograph stays sharp.
     const mw=144,mh=Math.round(mw*h/w),field=new Uint8Array(mw*mh);
     const lowerWindows=edge.coping ? new Uint8Array(mw*mh) : null;
+    const westArrival=edge.railTop ? new Uint8Array(mw*mh) : null;
     for(let x=0;x<mw;x++){
       const u=(x+.5)/mw,seam=sampleProfile(edge.columns,u,2),offset=geometry.column(u).offset;
       const along=Math.abs(u-edge.origin)/Math.max(edge.origin,1-edge.origin);
       const coping=edge.coping && sampleProfile(edge.coping,u,1);
       const roof=sampleProfile(edge.columns,u,1);
+      const railTop=edge.railTop && sampleProfile(edge.railTop,u,1);
+      const distanceFromWest=ease((u-.04)/.41);
       for(let y=0;y<mh;y++){
         const v=(y+.5)/mh-offset;
         let arrival;
@@ -169,6 +192,19 @@
           // On this façade the modern ridge crosses the lower row of windows.
           const row=ease((v-.265)/.075)*ease((coping+.015-v)/.055);
           lowerWindows[y*mw+x]=Math.round(255*row*ease((u-.13)/.09)*ease((.65-u)/.09));
+        }else if(westArrival){
+          // On approach the eastern feet appear first. Once past the rail,
+          // the nearest western posts outlast the rooms and trees behind them.
+          const stone=ease((v-railTop+.012)/.032);
+          const rise=ease((seam-v)/Math.max(.03,seam-railTop));
+          const heightAbove=ease((railTop-v)/Math.max(.06,railTop-roof));
+          const stoneDelay=.045+.10*rise;
+          const backdropDelay=.53+.18*heightAbove;
+          const delay=stone*stoneDelay+(1-stone)*backdropDelay;
+          const spread=stone*.39+(1-stone)*.105;
+          arrival=delay+spread*(1-distanceFromWest);
+          const retreat=delay+(spread+.22*stone)*distanceFromWest+.045*(1-stone);
+          westArrival[y*mw+x]=Math.round(255*Math.min(.82,retreat));
         }else{
           const across=Math.abs(v-seam)/(v<seam ? .65 : .38);
           arrival=Math.min(.80,.37*along+.54*across);
@@ -176,27 +212,31 @@
         field[y*mw+x]=Math.round(255*arrival);
       }
     }
-    arrivals.set(plate,{field,mask:m.createImageData(mw,mh),geometry,lowerWindows});
+    arrivals.set(plate,{field,mask:m.createImageData(mw,mh),geometry,lowerWindows,westArrival});
     return plate;
   }
 
   const reveal=document.createElement('canvas'),aperture=document.createElement('canvas');
   const opacityTable=new Uint8Array(256),backingTable=new Uint8Array(256);
-  let lastPlate,lastLevel;
-  function develop(plate,strength,w,reducedMotion) {
+  let lastPlate,lastLevel,lastWest;
+  function develop(plate,strength,w,reducedMotion,west) {
     if(reducedMotion || strength>=.98)return plate;
     const level=Math.round(strength*128);
     const dw=Math.min(plate.width,Math.max(1,Math.ceil(w*1.5)));
     const dh=Math.max(1,Math.round(dw*plate.height/plate.width));
-    if(lastPlate===plate && lastLevel===level && reveal.width===dw && reveal.height===dh)return reveal;
-    lastPlate=plate;lastLevel=level;
-    const {field,mask,lowerWindows}=arrivals.get(plate),{width,height}=mask;
+    if(lastPlate===plate && lastLevel===level && lastWest===west && reveal.width===dw && reveal.height===dh)return reveal;
+    lastPlate=plate;lastLevel=level;lastWest=west;
+    const {field,mask,lowerWindows,westArrival}=arrivals.get(plate),{width,height}=mask;
     if(aperture.width!==width)aperture.width=width;
     if(aperture.height!==height)aperture.height=height;
     const m=aperture.getContext('2d');
-    const lead=lowerWindows ? 0 : .08, feather=lowerWindows ? .115 : .24;
+    const lead=lowerWindows || westArrival ? 0 : .08;
+    const feather=lowerWindows ? .115 : westArrival ? .16 : .24;
     for(let i=0;i<256;i++)opacityTable[i]=Math.round(255*ease((level/128-i/255+lead)/feather));
-    for(let i=0;i<field.length;i++)mask.data[i*4+3]=opacityTable[field[i]];
+    for(let i=0;i<field.length;i++){
+      const delay=west ? Math.round(field[i]+(westArrival[i]-field[i])*west) : field[i];
+      mask.data[i*4+3]=opacityTable[delay];
+    }
     m.putImageData(mask,0,0);
     if(reveal.width!==dw)reveal.width=dw;
     if(reveal.height!==dh)reveal.height=dh;
@@ -236,7 +276,8 @@
     if(x1<=x0 || y1<=y0)return null;
     const [fx,fy]=foot;
     const walkerHeight=Math.max(width<570?25:34,Math.min(width<570?42:54,scale*2.15));
-    const bitmap=develop(plate,strength,w,reducedMotion);
+    const west=key==='daru' ? Math.round(32*ease((.34-(fx-left)/w)/.18))/32 : 0;
+    const bitmap=develop(plate,strength,w,reducedMotion,west);
     // Once the historic masonry is visible, its windows should occlude the
     // roof on the modern map. Reveal it spatially instead of double-exposing it.
     const opacity=key==='gujia' ? ease((strength-.025)/.58) : strength;

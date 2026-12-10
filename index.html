@@ -14,6 +14,7 @@
   <script defer src="atlas/scene.js"></script>
   <script defer src="atlas/map-links.js"></script>
   <script defer src="atlas/stations.js"></script>
+  <script defer src="atlas/walk-pictures.js"></script>
   <script defer src="atlas/history.js"></script>
   <script defer src="atlas/river-view.js"></script>
   <script defer src="atlas/compare.js"></script>
@@ -54,11 +55,21 @@
           <a href="#walk-H04/tl485">通利桥 <span aria-hidden="true">→</span> 朱马交桥</a></div>
         </nav>
       </section>
+      <div class="reading-column">
+      <figure id="station-plate" hidden>
+        <button id="plate-expand" type="button"><img id="plate-image" alt=""><span aria-hidden="true">放大</span></button>
+        <figcaption>
+          <span id="plate-kind"></span>
+          <strong id="plate-title"></strong>
+          <div class="plate-actions"><a id="plate-original" target="_blank" rel="noopener">桥身原照 ↗</a><button id="plate-scroll" type="button">宋图局部</button></div>
+        </figcaption>
+      </figure>
       <aside class="reader" aria-label="八桥导读">
         <div class="reader-tools" role="group" aria-label="阅读方式"><button type="button" id="read-walk" aria-pressed="true">步行札记</button><button type="button" id="read-history" aria-pressed="false">古图桥位</button></div>
         <div id="reader-body"></div>
         <details id="sources"><summary>查看资料出处</summary><div id="source-body"></div></details>
       </aside>
+      </div>
     </div>
     <nav id="route-index" aria-label="八桥目录" tabindex="-1"><h2 id="directory-title">沿途八桥</h2><div id="directory"></div></nav>
     <footer><span>平江文化图志 · 八桥步行</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">底图 © OpenStreetMap contributors</a></footer>
@@ -68,6 +79,7 @@
     <header><h2 id="dialog-title">沿河实拍</h2><button id="close-photo" type="button">← 返回地图</button></header>
     <img id="dialog-image" alt="">
     <div class="dialog-choices" role="group" aria-label="切换照片"><button data-photo="river" type="button">沿河远眺</button><button data-photo="arch" type="button">2012 年桥拱</button></div>
+    <div class="dialog-choices" id="station-choices" role="group" aria-label="切换本站图像" hidden><button data-photo="scene" type="button">沿途实拍</button><button data-photo="scroll" type="button">宋图局部</button></div>
     <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>
   </dialog>
   <dialog id="bird-dialog" aria-labelledby="bird-title">

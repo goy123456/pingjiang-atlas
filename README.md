@@ -9,13 +9,32 @@
 
 后续改版须保留古今对照的默认入口、原图和双图联动。单底图步行总图、桥位示意和双桥鸟瞰各有独立用途与入口。调整导航或首页布局时，需分别从上述两个地址进入，核对选站和返回后的地图。
 
-在已安装 Playwright 和 Chromium 的开发环境中，运行 `node --test tests/compare.cjs` 可检查桌面与手机宽度下的左右双图、两侧拖动和八桥选点。也可通过 `ATLAS_URL` 对发布地址运行同一测试。
+在已安装 Playwright 和 Chromium 的开发环境中，运行 `node --test tests/compare.cjs` 可检查左右双图、两侧拖动、八桥选点，以及手机逐站实拍和看图后的返回进度。也可通过 `ATLAS_URL` 对发布地址运行同一测试。
 
 八站依次为保吉利桥、胡厢使桥、唐家桥、通利桥、朱马交桥、众安桥、苏军桥（青石桥）和积庆桥。「看桥上这一刻」将人物定位在桥面，「古图桥位」对读宋图所载桥名与今名。页面支持键盘、触屏和减少动态效果偏好。下载本仓库后，可直接用浏览器打开 `index.html`。
 
 首页的「双桥转角」可直接定位到两处桥头，再按「继续步行」看人物转向。[胡厢使桥到唐家桥](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w800) · [通利桥到朱马交桥](https://goy123456.github.io/pingjiang-atlas/#walk-H04/tl485)
 
 页首的「返回」会回到刚才访问的位置，从外部链接进入时可返回八桥全览。「双桥鸟瞰图」可从任一站打开。点图中的胡厢使桥或唐家桥即可进入步行地图，近景桥名、札记中的桥名和宋图桥位也可直接选站。[打开双桥鸟瞰图](https://goy123456.github.io/pingjiang-atlas/?map=bird#eight)
+
+## 逐站步行的照片
+
+八站均在步行页首屏展示实拍。点照片可放大、查看拍摄位置、日期与署名，再返回刚才的步行进度。「桥身原照」直达资料来源刊载的具名照片，「宋图局部」展示这座桥在原扫描中的位置。[从保吉利桥看起](https://goy123456.github.io/pingjiang-atlas/#walk-H01/w1000)
+
+下表的沿途实拍保留原画幅，等比缩小并转为 WebP。拍摄位置取自摄影文件所载坐标，与桥位的距离为近似值。胡厢使桥和青石桥的桥身另经具名照片核对。
+
+| 站点 | 画面与拍摄日期 | 摄影者与许可 |
+|---|---|---|
+| 保吉利桥 | 桥南的摇橹船，2019-11-04 | [Xiquinho Silva 原作](https://commons.wikimedia.org/wiki/File:66660-Suzhou_(49177047237).jpg) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| 胡厢使桥 | 桥拱和桥额，2012-01-04 | [Kevin A. McGill 原作](https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| 唐家桥 | 双桥旁的摇橹船，2015-09-24 | [Zossolino 原作](https://commons.wikimedia.org/wiki/File:2015-09-24-154450_-_Bootskan%C3%A4le_in_Souzhou.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 通利桥 | 桥东南的临河茶座，2014-09-21 | [song songroov 原作](https://commons.wikimedia.org/wiki/File:Gusu,_Suzhou,_Jiangsu,_China_-_panoramio_(49).jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 朱马交桥 | 桥南的夜航船，2019-11-03 | [Xiquinho Silva 原作](https://commons.wikimedia.org/wiki/File:66506-Suzhou_(49171522671).jpg) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| 众安桥 | 桥头的石岸与街巷，2016-01-10 | [song songroov 原作](https://commons.wikimedia.org/wiki/File:Gusu,_Suzhou,_Jiangsu,_China_-_panoramio_(148).jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 苏军桥（青石桥） | 桥栏与石拱，2016-06-05 | [song songroov 原作](https://commons.wikimedia.org/wiki/File:Gusu,_Suzhou,_Jiangsu,_China_-_panoramio_(265).jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 积庆桥 | 桥南的水巷与茶招，2015-05-31 | [song songroov 原作](https://commons.wikimedia.org/wiki/File:Gusu,_Suzhou,_Jiangsu,_China_-_panoramio_(134).jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+「桥身原照」按桥名选用苏州市志办第 87 至 95 条的资料照。众安桥与苏军桥分别链接到带有「众安桥」「青石桥」题字的苏州市旅游咨询中心照片。[市志办图文](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [名城苏州原刊](https://news.2500sz.com/doc/2022/06/09/859937.shtml)
 
 ## 资料与署名
 

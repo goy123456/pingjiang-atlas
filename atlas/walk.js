@@ -2,6 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const guide = window.eightGuide, stations = guide.stations, routes = window.eightWalkGeometry.stations;
+  const pictures = window.eightWalkPictures;
   const canvas = $('map'), ctx = canvas.getContext('2d', {alpha:false});
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = x => Math.min(1, Math.max(0,x));
@@ -78,11 +79,13 @@
     compareFocus=names.includes(params.get('focus'))?params.get('focus'):null;
     reading=params.get('view')==='history'?'history':'walk';
     const picture=params.get('photo');
-    panel=params.get('map')==='bird'?'bird':['river','arch'].includes(picture)?picture:null;
     const parsed = /^#walk-(H0[1-8])(?:\/(t?)(w|l)(\d{1,4}))?$/.exec(location.hash);
     const requested = new URLSearchParams(location.search).get('bridge');
     const key = parsed?.[1] || (!location.hash && names.includes(requested) ? requested : null);
     overview=!key; index=key ? names.indexOf(key) : 0; tour=!!parsed?.[2];
+    const stationPicture=!overview && (picture==='scroll'||(picture==='scene' && pictures.scenes[key]));
+    panel=Object.hasOwn(photos,picture)||stationPicture?picture:null;
+    if(params.get('map')==='bird')panel='bird';
     pendingCompare=comparing()?{focus:compareFocus,snapshot:history.state?.atlasCompare}:null;
     phase=parsed?.[3]==='l' && connector() ? 'link':'walk';
     p=clamp(Number(parsed?.[4] || 0)/1000);
@@ -94,10 +97,10 @@
     stop();save();fly();panel=null;overview=false;index=i;p=position;phase='walk';tour=false;
     save(push);render();
   }
-  function showOverview(push=true,layout='compare') {
-    stop();save();fly();panel=null;overview=true;reading='walk';overviewLayout=layout;compareFocus=null;
+  function showOverview(push=true,layout='compare',focus=null) {
+    stop();save();fly();panel=null;overview=true;reading='walk';overviewLayout=layout;compareFocus=focus;
     index=0;phase='walk';p=0;tour=false;
-    pendingCompare=comparing()?{focus:null}:null;
+    pendingCompare=comparing()?{focus}:null;
     save(push);render();focusHeading();
   }
   function focusHeading() {
@@ -114,17 +117,28 @@
   function tag(type,content,className) {const node=document.createElement(type);if (content)node.textContent=content;if(className)node.className=className;return node;}
   function link(label,url) {const node=tag('a',label);node.href=url;node.target='_blank';node.rel='noopener';return node;}
   function syncPanels() {
-    if(panel===displayedPanel)return;
-    displayedPanel=panel;
+    const stationPicture=panel==='scene'||panel==='scroll';
+    const panelKey=stationPicture?active().id+'/'+panel:panel;
+    if(panelKey===displayedPanel)return;
+    displayedPanel=panelKey;
     if(panel!=='bird'&&$('bird-dialog').open)$('bird-dialog').close();
-    if(!['river','arch'].includes(panel)&&$('photo-dialog').open)$('photo-dialog').close();
+    if((!panel||panel==='bird')&&$('photo-dialog').open)$('photo-dialog').close();
     if(!panel)return;
     if(panel==='bird'){if(!$('bird-dialog').open)$('bird-dialog').showModal();return;}
-    const which=panel;
-    const pic=photos[which];$('dialog-image').src='media/'+pic.file;$('dialog-image').alt=pic.title;
-    text('dialog-title',pic.title);text('dialog-caption',pic.caption);
-    $('dialog-source').href=pic.source;$('dialog-licence').href=pic.licenceUrl;text('dialog-licence',pic.licence);
-    document.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===which)));
+    const oldMap=panel==='scroll',st=active();
+    const pic=stationPicture?(oldMap?pictures.scroll(st):pictures.scenes[st.id]):photos[panel];
+    $('dialog-image').src=pic.src || 'media/'+pic.file;$('dialog-image').alt=pic.title;
+    text('dialog-title',pic.title);
+    text('dialog-caption',stationPicture?(pic.author?pic.description+' '+pic.author+' 摄于 '+pic.date+'。原照等比缩放并转为 WebP。':pic.description):pic.caption);
+    $('dialog-source').href=pic.source;
+    $('dialog-source').target=oldMap?'_self':'_blank';
+    text('dialog-source',oldMap?'在古今双图中定位 →':'照片出处 ↗');
+    $('dialog-licence').hidden=!pic.licence;
+    if(pic.licence){$('dialog-licence').href=pic.licenceUrl;text('dialog-licence',pic.licence);}
+    $('station-choices').hidden=!stationPicture;
+    $('station-choices').querySelector('[data-photo="scene"]').hidden=!pictures.scenes[st.id];
+    document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture;
+    document.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===panel)));
     if(!$('photo-dialog').open)$('photo-dialog').showModal();
   }
   function openPanel(which) {
@@ -155,6 +169,28 @@
     button.onclick=()=>inspectPhoto(which);button.append(img,tag('span','查看实拍 ↗','plate-open'));
     fig.append(button,readerText('figcaption',which==='arch'?'胡厢使桥 · Kevin A. McGill，2012 年摄':'从平江河望胡厢使桥 · Michael Edward Meadows 摄','photo-caption'));return fig;
   }
+  function showStationPlate(st) {
+    const figure=$('station-plate');
+    figure.hidden=overview;
+    if(overview || figure.dataset.station===st.id)return;
+    figure.dataset.station=st.id;
+    const scene=pictures.scenes[st.id], image=$('plate-image');
+    const update=(pic,mode)=>{
+      figure.dataset.picture=mode;
+      text('plate-kind',mode==='scene'?'沿途实拍 · '+pic.author:'《平江图》局部');
+      text('plate-title',pic.title);
+      $('plate-expand').setAttribute('aria-label','放大查看'+pic.title);
+      $('plate-scroll').hidden=mode==='scroll';
+      image.alt=pic.title;
+      image.src=pic.src;
+    };
+    image.onerror=()=>{
+      if(figure.dataset.picture==='scene')update(pictures.scroll(st),'scroll');
+    };
+    $('plate-original').href=pictures.originals[st.id];
+    $('plate-original').setAttribute('aria-label','查看'+st.name+'桥身原照（新窗口）');
+    update(scene||pictures.scroll(st),scene?'scene':'scroll');
+  }
   function refreshReader() {
     const focused=comparing() && compareFocus,st=focused?stations[names.indexOf(focused)]:active(), r=route();
     text('eyebrow',comparing()?'苏州 · 古今地图对照':overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
@@ -162,6 +198,7 @@
     setLinkedText('intro-copy',comparing()?'拖动任一幅地图，对看同一段平江河。':overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
     document.title=(overview?'八桥水巷':st.name+' · 八桥水巷')+' · 平江文化图志';
     const body=$('reader-body'), source=$('source-body');body.replaceChildren();source.replaceChildren();
+    showStationPlate(st);
     $('read-walk').setAttribute('aria-pressed',String(reading==='walk'));$('read-history').setAttribute('aria-pressed',String(reading==='history'));
     if (reading==='history') {
       body.append(window.EightHistory.create(overview&&!focused?null:st.id));
@@ -170,7 +207,7 @@
     } else {
       const where=focused?routes[st.id].start+' → '+routes[st.id].end:phase==='link'?st.name+' → '+stations[index+1].name:r.start+' → '+r.end;
       body.append(tag('h2',focused?st.name:st.heading),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
-      if(st.id==='H02') body.append(photo('arch'));
+      if(st.id==='H02'&&focused) body.append(photo('arch'));
       else {
         const pair=tag('div',null,'name-pair');pair.append(tag('span','宋图桥名'),readerText('strong',st.song),tag('span','今名'),readerText('strong',st.name+(st.id==='H07'?'（青石桥）':'')));body.append(pair);
       }
@@ -408,6 +445,12 @@
   $('on-bridge').onclick=()=>{phase='walk';seek(bridgeFraction());};
   $('expose').onchange=render;$('chain').onchange=render;
   $('arch-original').onclick=()=>inspectPhoto('arch');
+  $('plate-expand').onclick=()=>openPanel($('station-plate').dataset.picture);
+  $('plate-scroll').onclick=()=>openPanel('scroll');
+  $('dialog-source').onclick=event=>{
+    if(panel!=='scroll'||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+    event.preventDefault();showOverview(true,'compare',active().id);
+  };
   $('turn-entries').addEventListener('click',event=>{
     const entry=event.target.closest('a');
     if(!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;

@@ -40,3 +40,27 @@ test('八桥全览保留古左今右、双向拖动和八桥定位', async () =>
     }
   } finally { await browser.close(); }
 });
+
+test('逐站步行显示本站实拍并可返回同一进度', async () => {
+  const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
+  const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    for (let n=1;n<=8;n++) {
+      const id='H0'+n, hash='#walk-'+id+'/w1000';
+      await page.goto(new URL(hash,home).href);
+      const plate = page.locator('#station-plate[data-station="'+id+'"][data-picture="scene"]');
+      await plate.waitFor({state:'visible'});
+      const image=plate.locator('img');
+      await image.evaluate(el=>el.decode());
+      const rect=await image.boundingBox();
+      assert.ok(rect && rect.y>=0 && rect.y+rect.height<=844);
+      await plate.locator('#plate-scroll').click();
+      const scan=page.locator('#photo-dialog[open] img');
+      await scan.evaluate(el=>el.decode());
+      assert.ok((await scan.getAttribute('src')).endsWith('/'+id+'.jpg'));
+      await page.locator('#close-photo').click();
+      await page.waitForFunction(h=>!document.querySelector('#photo-dialog').open && location.hash===h,hash);
+    }
+  } finally {await browser.close();}
+});

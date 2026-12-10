@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><title>八桥古今对读</title>
+<html lang="zh-CN"><meta charset="utf-8"><title>八桥古今对照</title>
 <script>
   const atlas = new URL('../index.html', location.href);
-  atlas.search = location.search;
-  atlas.searchParams.set('view', 'history');
-  atlas.hash = location.hash;
+  const params = new URLSearchParams(location.search);
+  const focus = params.get('bridge') || params.get('focus') || location.hash.match(/H0[1-8]/)?.[0];
+  if (/^H0[1-8]$/.test(focus)) atlas.searchParams.set('focus',focus);
+  atlas.hash = 'eight';
   location.replace(atlas.href);
 </script>
-<a href="../index.html?view=history">进入八桥古今对读</a></html>
+<a href="../index.html#eight">打开八桥古今对照全览</a></html>

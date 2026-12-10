@@ -7,6 +7,7 @@
   <meta name="description" content="沿苏州平江河，从保吉利桥走到积庆桥。在同一张地图上读八座桥的桥名、街巷与水系。">
   <title>八桥水巷 · 平江文化图志</title>
   <link rel="stylesheet" href="atlas/site.css">
+  <link rel="stylesheet" href="atlas/compare.css">
   <script defer src="atlas/geometry.js"></script>
   <script defer src="atlas/basemap.js"></script>
   <script defer src="atlas/junction-map.js"></script>
@@ -15,6 +16,7 @@
   <script defer src="atlas/stations.js"></script>
   <script defer src="atlas/history.js"></script>
   <script defer src="atlas/river-view.js"></script>
+  <script defer src="atlas/compare.js"></script>
   <script defer src="atlas/walk.js"></script>
 </head>
 <body>
@@ -30,12 +32,14 @@
     <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title" tabindex="-1">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p></section>
     <div class="spread">
       <section class="map-column" aria-label="步行地图">
+        <div id="compare-map" aria-label="八桥古今地图对照"></div>
         <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-describedby="walk-caption" aria-label="北朝上的八桥步行地图"></canvas><div id="map-links" role="group" aria-label="近景地图选桥" hidden></div><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div></div>
         <p id="walk-caption" hidden></p>
         <div class="transport">
           <button id="play" class="primary" disabled>从保吉利桥出发</button>
           <div class="scrub"><label id="range-title" for="progress">本段进度</label><input id="progress" type="range" min="0" max="1000" value="0" disabled></div>
           <span id="overview-direction">白塔东路 <span aria-hidden="true">⟶</span> 大儒巷</span>
+          <a id="walk-overview" href="?layout=walk#eight" hidden>步行总图</a>
         </div>
         <nav id="neighbors" aria-label="相邻两站" hidden><a id="prev" href="#walk-H01"></a><a id="next" href="#walk-H02"></a></nav>
         <div id="walk-options" hidden>
@@ -56,7 +60,7 @@
         <details id="sources"><summary>查看资料出处</summary><div id="source-body"></div></details>
       </aside>
     </div>
-    <nav id="route-index" aria-label="八桥目录" tabindex="-1"><h2>沿途八桥</h2><div id="directory"></div></nav>
+    <nav id="route-index" aria-label="八桥目录" tabindex="-1"><h2 id="directory-title">沿途八桥</h2><div id="directory"></div></nav>
     <footer><span>平江文化图志 · 八桥步行</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">底图 © OpenStreetMap contributors</a></footer>
     <p role="status" id="notice"></p><noscript>请启用 JavaScript 以查看步行地图。<a href="https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml">阅读八桥志书条目</a>。</noscript>
   </main>

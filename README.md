@@ -1,6 +1,15 @@
 # 八桥水巷
 
-沿苏州平江河从白塔东路步行至大儒巷。在总图上选择一座桥，或从保吉利桥出发连走八站。[进入八桥步行图](https://goy123456.github.io/pingjiang-atlas/)
+沿苏州平江河从白塔东路步行至大儒巷。首页打开八座桥的古今对照，选一座桥可进入该站，也可从保吉利桥出发连走八站。[进入八桥古今对照](https://goy123456.github.io/pingjiang-atlas/#eight)
+
+## 两个全览入口
+
+- **八桥古今对照**（`#eight`）是长期保留的首页。左侧展示原项目《平江图》扫描图，右侧展示现代平江河街地图，两图依八座桥的位置联动。读者在这里查看同一桥位在两张图上的名称与周边河街。[打开古今对照](https://goy123456.github.io/pingjiang-atlas/#eight)
+- **八桥步行总图**（`?layout=walk#eight`）提供现代地图上的整条步行路线，供选站、辨方向和进入小人步行近景使用。[打开步行总图](https://goy123456.github.io/pingjiang-atlas/?layout=walk#eight)
+
+后续改版须保留古今对照的默认入口、原图和双图联动。单底图步行总图、桥位示意和双桥鸟瞰各有独立用途与入口。调整导航或首页布局时，需分别从上述两个地址进入，核对选站和返回后的地图。
+
+在已安装 Playwright 和 Chromium 的开发环境中，运行 `node --test tests/compare.cjs` 可检查桌面与手机宽度下的左右双图、两侧拖动和八桥选点。也可通过 `ATLAS_URL` 对发布地址运行同一测试。
 
 八站依次为保吉利桥、胡厢使桥、唐家桥、通利桥、朱马交桥、众安桥、苏军桥（青石桥）和积庆桥。「看桥上这一刻」将人物定位在桥面，「古图桥位」对读宋图所载桥名与今名。页面支持键盘、触屏和减少动态效果偏好。下载本仓库后，可直接用浏览器打开 `index.html`。
 
@@ -10,7 +19,9 @@
 
 ## 资料与署名
 
-- 地名、河道与街巷关系依据苏州市志办第 87–89、91–95 条。八桥古图面板是依据项目核读位置绘制的相对方位示意，横向间距有放大。宋图桥名依据志书。馆藏拓本可在中央研究院历史语言研究所查阅。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江图》馆藏条目](https://museum.sinica.edu.tw/collection/5/item/390/)
+- **古今对照的原图。** 左侧沿用用户提供、原项目已发布的高清《平江图》。原始扫描件为 12,540 × 18,448 像素，北朝上，图底有 National Library of Australia 馆印。此前发布版据这幅扫描图分级生成图块。项目尚未核实这件扫描件的具体馆藏条目或开放许可。
+- **八桥定位。** 古图上八处桥形中心由项目人工判读，以扫描图左上角为原点；现代桥位按项目的 OpenStreetMap 坐标底图标绘。双图联动依赖八个对应点，桥位之间的对应为近似值。街巷、河岸、房舍和两图比例均不宜据此逐点量测。
+- **桥位札记。** 地名及河街关系依据苏州市志办第 87–89、91–95 条。札记里的「古图桥位」是按项目核读位置转绘的方位示意，横向间距有所放大。中央研究院历史语言研究所另藏《平江图》拓本，可供参阅。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [中研院馆藏条目](https://museum.sinica.edu.tw/collection/5/item/390/)
 - 现代地图使用 © OpenStreetMap contributors 的数据。`atlas/basemap.js` 包含用于绘图的几何数据；底图数据依 ODbL 1.0 提供。步行线与屋面、铺地图案经项目整理绘制。[OpenStreetMap 署名与许可](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 - `media/pingjiang-river.webp` 为 Michael Edward Meadows 拍摄，刊于 Huang 与 Meadows 的《Land》论文（2025）图 4。图中右侧为平江路，远处为胡厢使桥。本站裁去白边、缩小并转换为 WebP，供札记与照片查看器使用。影像依 CC BY 4.0 提供。[原论文与图注](https://www.mdpi.com/2073-445X/14/4/778#fig_body_display_land-14-00778-f004) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `media/huxiangshi-2012.webp` 源自 Kevin A. McGill（kevinmcgill）于 2012 年 1 月 4 日拍摄的 *A stone arch bridge in Pingjiang Road, Suzhou*。原页注明平江路，本站依据桥额与志办配图辨认桥名。全幅缩小并转换为 WebP。步行图裁出拱石，柔化边缘、略作暖调，并按图上两岸的位置投影成示意侧立面。拱高采用制图比例。照片及地图中的改作依 CC BY-SA 2.0 共享。[照片原件及作者信息](https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)

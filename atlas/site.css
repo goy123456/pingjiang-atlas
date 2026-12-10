@@ -67,3 +67,7 @@ dialog header button{background:var(--ink);color:white;min-height:40px}
 .bird-h03{left:53.44%;top:calc(51.86% + 12px)}.bird-h03::after{left:-1px;bottom:100%}
 #bird-dialog footer a{flex:none;font-size:14px}
 @media(max-width:760px){#atlas-nav{gap:1px;min-height:47px}#atlas-nav a,#atlas-nav button{font-size:13px;padding:6px 7px}#neighbors a{font-size:13px}.bird-plate a{padding:3px 5px}#bird-dialog{padding:10px}#bird-dialog header{top:-10px}}
+#walk-overview{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-left:auto;white-space:nowrap;font-size:14px}
+@media(min-width:761px){.paired-atlas .spread{grid-template-columns:minmax(0,1fr) minmax(200px,22%);gap:clamp(18px,2.4vw,38px)}}
+@media(max-width:520px){.paired-atlas #overview-direction{display:none}}
+@media(max-width:760px){.paired-atlas .intro{display:block;margin:9px 0 10px}.paired-atlas .intro h1{font-size:clamp(29px,7.5vw,37px)}.paired-atlas .intro #intro-copy{max-width:none;margin:3px 0 0;padding:0}}

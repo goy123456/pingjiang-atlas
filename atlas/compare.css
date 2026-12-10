@@ -1,0 +1,46 @@
+.eight-compare{--ec-ink:#223e35;--ec-rust:#844631;--ec-rule:#adb6a6;color:var(--ec-ink);min-width:0}
+.eight-compare [hidden]{display:none!important}
+.eight-compare .ec-actions,.eight-compare .ec-map-head,.eight-compare .ec-zoom,.eight-compare .ec-foot,.eight-compare .ec-places{display:flex;align-items:center;gap:8px}
+.eight-compare .ec-actions{justify-content:space-between;flex-wrap:wrap;border-block:1px solid var(--ec-rule);padding:9px 0;margin-bottom:13px}
+.eight-compare .ec-action-set{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.eight-compare button,.eight-compare .ec-walk{font:500 14px/1.3 "Microsoft YaHei",system-ui,sans-serif;cursor:pointer;border:1px solid var(--ec-rule);border-radius:2px;background:#faf8f0;color:var(--ec-ink);padding:8px 11px;min-height:38px;touch-action:manipulation}
+.eight-compare button[aria-pressed=true],.eight-compare .ec-walk{background:#294a3e;color:#fff;border-color:#294a3e}
+.eight-compare .ec-help,.eight-compare .ec-credit{font:12px/1.5 "Microsoft YaHei",system-ui,sans-serif;color:#536558}
+.eight-compare .ec-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.5vw,24px)}
+.eight-compare .ec-panel{min-width:0}
+.eight-compare .ec-map-head{justify-content:space-between;gap:5px;padding:0 0 8px}
+.eight-compare .ec-map-head h3{font:600 clamp(18px,2vw,25px)/1.2 "Songti SC",SimSun,serif;margin:0}
+.eight-compare .ec-zoom{gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+.eight-compare .ec-zoom button{font:19px/1 system-ui;min-width:36px;min-height:36px;padding:3px}
+.eight-compare .ec-zoom output{min-width:42px;text-align:center}
+.eight-compare .ec-viewport{position:relative;isolation:isolate;touch-action:none;overscroll-behavior:contain;overflow:hidden;height:clamp(320px,48vh,600px);height:clamp(320px,48svh,600px);border:1px solid var(--ec-rule);background:#eae8dc;cursor:grab;user-select:none}
+.eight-compare .ec-viewport.ec-drag{cursor:grabbing}
+.eight-compare .ec-stage,.eight-compare .ec-markers,.eight-compare .ec-leaders{position:absolute;left:0;top:0}
+.eight-compare .ec-stage{transform-origin:0 0;pointer-events:none}
+.eight-compare .ec-stage img{display:block;position:absolute;max-width:none;max-height:none;margin:0;pointer-events:none;user-select:none}
+.eight-compare .ec-markers,.eight-compare .ec-leaders{width:100%;height:100%;pointer-events:none}
+.eight-compare .ec-leaders{overflow:visible}
+.eight-compare .ec-pin{display:block;position:absolute;top:0;left:0;text-align:center;pointer-events:auto;min-height:24px;padding:2px 6px;white-space:nowrap;background:#f9f6eaed;border:1px solid #a8ad99;color:#334c3e;border-radius:2px;font:600 14px/1.2 "Songti SC",SimSun,serif;transform-origin:0 0}
+.eight-compare .ec-pin[aria-pressed=true]{color:white;background:#844631;border-color:#844631;z-index:1}
+.eight-compare .ec-pin:hover,.eight-compare .ec-places button:hover{border-color:var(--ec-rust)}
+.eight-compare .ec-credit{margin:5px 0 0}
+.eight-compare .ec-places{display:flex;flex-wrap:wrap;gap:4px;margin:13px 0 8px}
+.eight-compare .ec-places button{font-size:13px;padding:6px 9px}
+.eight-compare .ec-foot{justify-content:space-between;min-height:45px;gap:10px;flex-wrap:wrap}
+.eight-compare .ec-readout{margin:0;font:500 15px/1.5 "Songti SC",SimSun,serif}
+.eight-compare .ec-walk{display:inline-flex;align-items:center;text-decoration:none}
+.eight-compare :focus-visible{outline:3px solid #995437;outline-offset:2px}
+.eight-compare .ec-viewport:focus-visible{outline-offset:-3px}
+.eight-compare .ec-warning{color:#8c422d;font-size:13px}
+.eight-compare:fullscreen,.eight-compare.ec-expanded{padding:clamp(10px,2vmin,24px);box-sizing:border-box;background:#f6f3ea;overflow:auto}
+.eight-compare.ec-expanded{position:fixed;inset:0;z-index:20}
+.eight-compare:fullscreen .ec-viewport,.eight-compare.ec-expanded .ec-viewport{height:clamp(330px,65svh,1100px)}
+@media(max-width:700px){
+ .eight-compare .ec-panes{grid-template-columns:minmax(0,.45fr) minmax(0,.55fr);gap:6px}
+ .eight-compare .ec-viewport,.eight-compare:fullscreen .ec-viewport,.eight-compare.ec-expanded .ec-viewport{height:clamp(310px,47svh,450px)}
+ .eight-compare .ec-actions{gap:5px;margin-bottom:9px}
+ .eight-compare .ec-help{font-size:11px}
+ .eight-compare .ec-map-head{display:grid;gap:3px;padding-bottom:4px}.eight-compare .ec-map-head h3{font-size:16px}
+ .eight-compare .ec-pin{min-height:23px;font-size:12px}.eight-compare .ec-places button{min-height:40px}
+ .eight-compare .ec-zoom button{min-height:36px;min-width:40px}
+}

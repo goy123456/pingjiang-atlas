@@ -14,6 +14,9 @@
   let loaded = false, last = 0, frame = 0, contentKey = '', lastHashStep = -1, view = {};
   let flight = null, flightFrame = 0, reading = new URLSearchParams(location.search).get('view')==='history'?'history':'walk';
   let panel=null,displayedPanel=null;
+  let overviewLayout='compare',compareFocus=null,comparison=null,pendingCompare=null;
+  let applyingComparison=false;
+  const comparing=()=>overview && overviewLayout==='compare';
   const active = () => stations[index];
   const route = () => tour ? {...routes[active().id], ...routes[active().id].tour} : routes[active().id];
   function connector() {
@@ -53,6 +56,8 @@
     const url=new URL(location.href);
     url.hash=hash;url.searchParams.delete('bridge');
     if(reading==='history')url.searchParams.set('view','history');else url.searchParams.delete('view');
+    if(overview && overviewLayout==='walk')url.searchParams.set('layout','walk');else url.searchParams.delete('layout');
+    if(comparing() && compareFocus)url.searchParams.set('focus',compareFocus);else url.searchParams.delete('focus');
     url.searchParams.delete('map');url.searchParams.delete('photo');
     if(panel==='bird')url.searchParams.set('map','bird');
     else if(panel)url.searchParams.set('photo',panel);
@@ -61,12 +66,16 @@
   const visitDepth=()=>history.state?.atlasDepth||0;
   function save(push=false,fromMap=false) {
     const url=pageURL();
-    if(location.href===url.href)return;
-    const state=push?{atlasDepth:visitDepth()+1,atlasOverlay:fromMap}:history.state;
+    const keepCamera=comparing() && comparison && !pendingCompare;
+    if(location.href===url.href && (push || !keepCamera))return;
+    let state=push?{atlasDepth:visitDepth()+1,atlasOverlay:fromMap}:history.state;
+    if(keepCamera)state={...state,atlasCompare:comparison.state()};
     history[push?'pushState':'replaceState'](state,'',url.href);
   }
   function readHash() {
     const params=new URLSearchParams(location.search);
+    overviewLayout=params.get('layout')==='walk'?'walk':'compare';
+    compareFocus=names.includes(params.get('focus'))?params.get('focus'):null;
     reading=params.get('view')==='history'?'history':'walk';
     const picture=params.get('photo');
     panel=params.get('map')==='bird'?'bird':['river','arch'].includes(picture)?picture:null;
@@ -74,6 +83,7 @@
     const requested = new URLSearchParams(location.search).get('bridge');
     const key = parsed?.[1] || (!location.hash && names.includes(requested) ? requested : null);
     overview=!key; index=key ? names.indexOf(key) : 0; tour=!!parsed?.[2];
+    pendingCompare=comparing()?{focus:compareFocus,snapshot:history.state?.atlasCompare}:null;
     phase=parsed?.[3]==='l' && connector() ? 'link':'walk';
     p=clamp(Number(parsed?.[4] || 0)/1000);
   }
@@ -84,7 +94,12 @@
     stop();save();fly();panel=null;overview=false;index=i;p=position;phase='walk';tour=false;
     save(push);render();
   }
-  function showOverview(push=true) {stop();save();fly();panel=null;overview=true;reading='walk';save(push);render();focusHeading();}
+  function showOverview(push=true,layout='compare') {
+    stop();save();fly();panel=null;overview=true;reading='walk';overviewLayout=layout;compareFocus=null;
+    index=0;phase='walk';p=0;tour=false;
+    pendingCompare=comparing()?{focus:null}:null;
+    save(push);render();focusHeading();
+  }
   function focusHeading() {
     const title=$('page-title');
     title.focus({preventScroll:true});
@@ -141,26 +156,27 @@
     fig.append(button,readerText('figcaption',which==='arch'?'胡厢使桥 · Kevin A. McGill，2012 年摄':'从平江河望胡厢使桥 · Michael Edward Meadows 摄','photo-caption'));return fig;
   }
   function refreshReader() {
-    const st=active(), r=route();
-    text('eyebrow',overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
-    text('page-title',overview?'八桥水巷':st.name);
-    setLinkedText('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
+    const focused=comparing() && compareFocus,st=focused?stations[names.indexOf(focused)]:active(), r=route();
+    text('eyebrow',comparing()?'苏州 · 古今地图对照':overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
+    text('page-title',comparing()?'八桥古今全览':overview?'八桥水巷':st.name);
+    setLinkedText('intro-copy',comparing()?'拖动任一幅地图，对看同一段平江河。':overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
     document.title=(overview?'八桥水巷':st.name+' · 八桥水巷')+' · 平江文化图志';
     const body=$('reader-body'), source=$('source-body');body.replaceChildren();source.replaceChildren();
     $('read-walk').setAttribute('aria-pressed',String(reading==='walk'));$('read-history').setAttribute('aria-pressed',String(reading==='history'));
     if (reading==='history') {
-      body.append(window.EightHistory.create(overview?null:st.id));
-    } else if (overview) {
+      body.append(window.EightHistory.create(overview&&!focused?null:st.id));
+    } else if (overview&&!focused) {
       body.append(photo('river'),tag('h2','在桥头辨认水路'),readerText('p','六座桥从街巷横过平江河。唐家桥和朱马交桥另取一个方向，沿平江路跨过东侧的支河。'));
     } else {
-      const where=phase==='link'?st.name+' → '+stations[index+1].name:r.start+' → '+r.end;
-      body.append(tag('h2',st.heading),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
+      const where=focused?routes[st.id].start+' → '+routes[st.id].end:phase==='link'?st.name+' → '+stations[index+1].name:r.start+' → '+r.end;
+      body.append(tag('h2',focused?st.name:st.heading),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
       if(st.id==='H02') body.append(photo('arch'));
       else {
         const pair=tag('div',null,'name-pair');pair.append(tag('span','宋图桥名'),readerText('strong',st.song),tag('span','今名'),readerText('strong',st.name+(st.id==='H07'?'（青石桥）':'')));body.append(pair);
       }
     }
-    source.append(link(overview?'苏州市志办《平江河上的老桥》':'苏州市志办《平江河上的老桥》第 '+st.locator+' 条',guide.gazetteer));
+    source.append(link(overview&&!focused?'苏州市志办《平江河上的老桥》':'苏州市志办《平江河上的老桥》第 '+st.locator+' 条',guide.gazetteer));
+    if(comparing())source.append(tag('p','左图为项目原用的《平江图》高清扫描件，北朝上。八处桥位经图面人工核读，桥与桥之间为近似对应。今图依据 OpenStreetMap 河街数据绘制。'));
     if(overview||st.id==='H02') {
       for(const pic of Object.values(photos)){
         const credit=tag('p');credit.append(link(pic.title,pic.source),'。'+pic.caption+' ',link(pic.licence,pic.licenceUrl));source.append(credit);
@@ -172,7 +188,9 @@
     }
     $('sources').open=false;
     $('neighbors').hidden=overview;
-    $('overview').setAttribute('aria-current',overview&&reading==='walk'?'page':'false');
+    $('overview').setAttribute('aria-current',comparing()?'page':'false');
+    $('walk-overview').hidden=!comparing();
+    text('directory-title',comparing()?'逐站步行':'沿途八桥');
     for(const [button,offset] of [['prev',-1],['next',1]]){
       const target=stations[(index+offset+stations.length)%stations.length],a=$(button);
       a.href=stationHref(target.id);a.dataset.atlasStation=target.id;
@@ -287,11 +305,8 @@
       line.setAttribute('d','M'+x+' '+y+' L'+(xx+(side?-8:8))+' '+yy+' H'+xx);dot.setAttribute('cx',x);dot.setAttribute('cy',y);
     });
   }
-  function render() {
-    if(!loaded)return;
+  function drawWalk() {
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    const key=[overview,index,phase,tour,reading].join('/');
-    if(key!==contentKey){contentKey=key;refreshReader();}
     const ratio=Math.min(devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
     ctx.setTransform(W/w,0,0,H/h,0,0);
@@ -302,20 +317,48 @@
     $('walk-caption').hidden=overview;
     setLinkedText('walk-caption',caption);
     layoutPins(camera,w,h);
-    text('play',playing?'暂停步行':overview?'从保吉利桥出发':p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
-    $('back').disabled=overview && reading==='walk' && !visitDepth();
-    text('back',visitDepth()?'← 返回上一页':overview?'← 返回':'← 返回全览');
-    if(!panel){
-      const here=location.hash||'#eight',birdHref='?map=bird'+(reading==='history'?'&view=history':'')+here;
-      if($('open-bird').getAttribute('href')!==birdHref)$('open-bird').setAttribute('href',birdHref);
-    }
-    syncPanels();
     const deck=routes[active().id].deck,foot=point(line,p);
     const start=line[0],end=line.at(-1);
     const stage=phase==='link'?'两桥之间':distance(foot,start)<.8?'出发':distance(foot,end)<.8?'抵达':distance(foot,routes[active().id].xy)<distance(...deck)*.58?'桥上':p<bridgeFraction()?'走向桥头':'过桥前行';
     text('range-title',stage+' · '+Math.round(p*100)+'%');
     $('progress').value=Math.round(p*1000);$('progress').setAttribute('aria-valuetext',active().name+'，'+stage+'，'+Math.round(p*100)+'%');
     $('map').setAttribute('aria-label',overview?'八桥全览，沿平江河由北向南。':'步行地图，'+active().name+'，'+(phase==='link'?'前往下一座桥':r.start+'至'+r.end));
+  }
+  function comparisonSelected(id) {
+    if(applyingComparison || !comparing())return;
+    compareFocus=names.includes(id)?id:null;
+    save();render();
+  }
+  function drawComparison() {
+    view={overview:true,comparison:true};
+    $('walk-caption').hidden=true;
+    if(comparison && !pendingCompare)return;
+    applyingComparison=true;
+    try{
+      if(!comparison)comparison=window.EightCompare.create($('compare-map'),{onSelect:comparisonSelected});
+      if(pendingCompare?.snapshot)comparison.restore(pendingCompare.snapshot);
+      else comparison.show(compareFocus);
+      comparison.resize();
+      pendingCompare=null;
+    }finally{applyingComparison=false;}
+  }
+  function render() {
+    if(!loaded)return;
+    const paired=comparing();
+    $('mapbox').hidden=paired;$('compare-map').hidden=!paired;
+    document.body.classList.toggle('paired-atlas',paired);
+    const key=[overview,overviewLayout,compareFocus,index,phase,tour,reading].join('/');
+    if(key!==contentKey){contentKey=key;refreshReader();}
+    if(paired)drawComparison();else drawWalk();
+    text('play',playing?'暂停步行':overview?'从保吉利桥出发':p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
+    $('back').disabled=paired && !compareFocus && reading==='walk' && !visitDepth();
+    text('back',visitDepth()?'← 返回上一页':$('back').disabled?'← 返回':'← 返回全览');
+    if(!panel){
+      const linkURL=new URL(location.href);linkURL.searchParams.set('map','bird');
+      const birdHref=linkURL.search+(linkURL.hash||'#eight');
+      if($('open-bird').getAttribute('href')!==birdHref)$('open-bird').setAttribute('href',birdHref);
+    }
+    syncPanels();
   }
   function tick(now) {
     if(!playing)return;
@@ -341,6 +384,10 @@
   const mapLinks=window.eightMapLinks.create($('map-links'),chooseStation);
   function stationHref(id){return (reading==='history'?'?view=history':'')+'#walk-'+id;}
   $('play').onclick=play;
+  $('walk-overview').onclick=event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();showOverview(true,'walk');
+  };
   $('back').onclick=()=>{if(visitDepth()){stop();save();history.back();}else showOverview(false);};
   document.addEventListener('click',event=>{
     const a=event.target.closest('a');
@@ -366,7 +413,7 @@
     if(!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     stop();save();flight=null;$('chain').checked=true;
-    const url=new URL(location.href);url.hash=entry.hash;
+    const url=new URL(location.href);url.hash=entry.hash;url.searchParams.delete('layout');url.searchParams.delete('focus');
     history.pushState({atlasDepth:visitDepth()+1,atlasOverlay:false},'',url);readHash();render();
     $('play').focus({preventScroll:true});
   });
@@ -381,6 +428,7 @@
   function restoreLocation(){stop();flight=null;readHash();render();}
   window.addEventListener('hashchange',restoreLocation);
   window.addEventListener('popstate',restoreLocation);
+  window.addEventListener('pagehide',()=>{if(loaded&&comparing())save();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden && playing){stop();save();render();}});
   new ResizeObserver(render).observe(canvas);
   const ready=(async()=>{readHash();setupStations();await window.eightScenes.ready;loaded=true;$('play').disabled=false;render();window.eightRiverView.ready.then(render);return true;})().catch(error=>{text('notice','步行地图载入失败，请刷新页面。');console.error(error);return false;});

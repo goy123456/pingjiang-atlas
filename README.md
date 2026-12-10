@@ -36,19 +36,20 @@
 
 「桥身原照」按桥名选用苏州市志办第 87 至 95 条的资料照。众安桥与苏军桥分别链接到带有「众安桥」「青石桥」题字的苏州市旅游咨询中心照片。[市志办图文](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [名城苏州原刊](https://news.2500sz.com/doc/2022/06/09/859937.shtml)
 
-## 地图里的沿途旧影
+## 步行地图中的照片
 
-人物接近下列地点时，旧照从图上的河岸一侧逐渐显现。地图中只标年代。点照片看原幅，展开「照片出处」可读拍摄地点、人物与馆藏记录，返回后接着走。人物、桥名和河名绘制在照片之上。
+八桥步行精选六幅照片。起点和终点各用一张 1927 年刊的苏州旧照，其间的四幅保留摄影者拍下的原色。地图上只标年代，点照片可看全幅。展开「照片出处」可核对取景地、作者、时间和许可。
 
-| 步行位置 | 旧影及其与该处的关系 |
+| 步行位置 | 图上可以看到 |
 |---|---|
-| 白塔东路起步处 | 樱井一郎的《水都苏州》刊于 1927 年 5 月。两岸石阶、小船和石拱桥引出苏州的水路生活，原刊未记具体河段。地图沿原照屋顶轮廓淡去天空，放大可看完整画幅。[东洋文库原册](https://app.toyobunko-lab.jp/s/main/document/22ee8de9-ce31-71b3-7c2b-3220916c04b4) · [名古屋市美术馆作品目录 I-70](https://art-museum.city.nagoya.jp/data/h29_nenpo.pdf#page=21) |
-| 保吉利桥 | 从路线北端看苏州全城。1945 年 4 月 28 日的航片可辨认护城河和古城轮廓。美国国家档案馆 RG 373，ON 23143，TV-104。[出版图版，第 13 页](https://supress.sites-pro.stanford.edu/sites/supress/files/media/file/7235_Introduction.pdf#page=13) |
-| 胡厢使桥桥心 | 走到桥心时，2012 年原色实拍的拱脚、拱顶与图上的过河位置对齐，水面倒影与两岸的边缘逐渐显现。[走到桥心](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w730) |
-| 胡厢使桥与唐家桥的转角 | 《电通》1935 年 10 月 1 日封面刊有唐纳与《都市风光》演员合影。唐纳出生于附近的胡厢使巷。另附市志办刊载的八十年代胡厢使桥实景。[画报封面](https://commons.wikimedia.org/wiki/File:1935年電通公司出品音樂喜劇電影《都市風光》劇組主要演員合影.png) · [桥景图注](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) |
-| 通利桥西侧的菉葭巷 | 洪宅后门曾由一座廊桥通往菉葭巷。赛金花曾住在这所宅子里，与魏斯炅的合影于 1918 年摄于上海。[照片原件](https://commons.wikimedia.org/wiki/File:Sjh.jpg) · [方志中的洪宅与廊桥](https://dfzb.suzhou.gov.cn/dfzb/fzxh/200912/fcaa7c53291743898d7c6d94edf59584.shtml) |
-| 众安桥西侧的悬桥巷 | 历史学家顾颉刚的家在巷里的顾家花园。展示的肖像摄于 1924 年，拍摄地点未载。[肖像原件](https://commons.wikimedia.org/wiki/File:Gu_Jiegang_in_1924.jpg) · [顾家花园走访](https://news.pku.edu.cn/bdrw/137-109427.htm) |
-| 积庆桥与大儒巷口 | 路线终点展示苏州古城的水上交通。约 1890 至 1923 年间，船夫撑篙穿过一座城内水门。馆藏未载水门名。[美国国会图书馆藏照片](https://www.loc.gov/pictures/item/96514424/) |
+| 白塔东路起点 | 《水都苏州》里，船泊在临河石阶旁。刊物没有记录桥名，这张照片用在步行开场。[原册](https://app.toyobunko-lab.jp/s/main/document/22ee8de9-ce31-71b3-7c2b-3220916c04b4) · [樱井一郎作品目录 I-70](https://art-museum.city.nagoya.jp/data/h29_nenpo.pdf#page=21) |
+| 胡厢使桥 | 2012 年拍下的两侧拱脚、拱顶和河中倒影。拱圈随人物走上桥面显出。[走到桥心](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w730) |
+| 唐家桥 | Zossolino 在双桥附近拍到的船工与木船。地图沿船篷和船身取出局部，置于桥南河面；这是场景示意，取景坐标在桥西约 20 米。[走到唐家桥](https://goy123456.github.io/pingjiang-atlas/#walk-H03/w179) · [2015 年原照](https://commons.wikimedia.org/wiki/File:2015-09-24-154450_-_Bootskan%C3%A4le_in_Souzhou.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| 苏军桥 | 圆拱下可望见对岸的木窗。局部取自 song songroov 2016 年在桥南的照片。[走到苏军桥](https://goy123456.github.io/pingjiang-atlas/#walk-H07/w452) · [原照](https://commons.wikimedia.org/wiki/File:Gusu,_Suzhou,_Jiangsu,_China_-_panoramio_(265).jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 卫道观前巷口 | 苏军桥东偏北约 70 米的潘宅。2012 年 3 月 11 日，猫猫的日记本从巷内拍下门楼及沿街白墙。地图将全幅等比缩小、边缘淡出。[走进卫道观前](https://goy123456.github.io/pingjiang-atlas/#walk-H07/w1000) · [原作](https://commons.wikimedia.org/wiki/File:Former_Residence_of_Pan_Linzhao_2012-03_01.JPG) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| 大儒巷路线终点 | 大儒巷向西通临顿路。尾声用《亚东印画辑》第 34 回的观前街街景，取景在八桥路线以西。「瑞裕」「松萝」茶招与广告可供比对。[看终点旧照](https://goy123456.github.io/pingjiang-atlas/#walk-H08/w1000) · [原图与公版记录](https://commons.wikimedia.org/wiki/Special:Redirect/page/117791835) · [茶号广告](https://ascdc.digitalarchives.tw/collection_8064981.html) |
+
+胡厢使桥、众安桥两站的实拍旁可打开八十年代胡厢使桥和九十年代顾家花园段的方志原照。通利桥、积庆桥两站通向《平江区志》所收五十年代菉葭巷和大儒巷河景的图录。[苏州市志办图文](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江区志》图录](https://shizhiku.com/p/detail/wp99fa5ac4b8/)
 
 ## 资料与署名
 

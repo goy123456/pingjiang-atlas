@@ -15,8 +15,9 @@
     plate.height=Math.max(1,Math.round(sh*ratio));
     const ctx=plate.getContext('2d');
     ctx.drawImage(image,x*image.naturalWidth,y*image.naturalHeight,sw,sh,0,0,plate.width,plate.height);
+    if(frame.cutout)return plate;
     if(frame.skyline){
-      // Remove the empty sky along the photographed roofline of 水都苏州.
+      // Trace the edge of the photographed roofline.
       ctx.save();ctx.globalCompositeOperation='destination-out';
       ctx.filter='blur('+Math.max(1,plate.height*.013)+'px)';
       ctx.beginPath();ctx.moveTo(-8,-8);
@@ -82,14 +83,26 @@
       bounds={x,y,w,h};
       return placeDate;
     }
-    function registerBridge(photo,{width,height}){
+    function registerBridge(photo,{width,height,foot}){
+      if(photo.frameId){
+        const frame=all.get('archive-'+photo.frameId);
+        if(!frame){hide();return;}
+        const [left,top,right,bottom]=photo.bounds;
+        const w=Math.min(width-10,Math.max(44,right-left));
+        const x=clamp((left+right-w)/2,5,width-w-5);
+        const feetInColumn=foot[0]>=x-16 && foot[0]<=x+w+16;
+        const y=Math.max(5,top,feetInColumn?foot[1]+8:0);
+        const h=Math.min(Math.max(31,bottom-y),height-y-19);
+        if(h<1){hide();return;}
+        return positionButton(frame,x,y,w,h,photo.strength);
+      }
       const [x,y]=photo.targets.crown;
       const w=Math.min(Math.max(64,photo.span*2.05),width-12);
       const h=Math.min(Math.max(40,photo.span*1.03),height*.34);
       return positionButton(bridgePhoto,clamp(x-w/2,5,width-w-5),clamp(y+6,8,height-h-26),w,h,photo.strength);
     }
-    function draw(g,{q,screen,foot,width,height,reducedMotion}) {
-      const hit=nearby(q)[0];
+    function draw(g,{q,screen,foot,width,height,scale,reducedMotion}) {
+      const hit=nearby(q).find(candidate=>!candidate.frame.registeredBridge);
       if(!hit){hide();return;}
       const {frame,radius,distance}=hit;
       const t=smooth((1-distance/radius)/.72);
@@ -108,12 +121,20 @@
       const opening=frame.placement==='departure';
       const above=foot[1]-72,below=height-foot[1]-44;
       const limit=opening?Math.min(width-12,Math.max(above,below)*aspect):space-gap-3;
-      const w=Math.min(width*(small ? .50 : .38),340,height*.52*aspect,limit);
+      const w=frame.waterPoint ? Math.min(frame.waterSpan*scale,width*.42) : Math.min(width*(small ? .50 : .38),340,height*.52*aspect,limit);
       if(w<38){hide();return;}
       const h=w/aspect;
-      const x=opening?clamp(ax-w*.55,6,width-w-6):side<0?ax-gap-w:ax+gap;
+      let x=opening?clamp(ax-w*.55,6,width-w-6):side<0?ax-gap-w:ax+gap;
       let y=clamp(ay-h*.95-6,8,height-h-27);
       if(opening)y=below>=above?clamp(ay+18,foot[1]+13,height-h-22):clamp(ay-h-69,5,foot[1]-h-66);
+      if(frame.waterPoint){
+        const [wx,wy]=screen(...frame.waterPoint);
+        // The water continues north below the double bridge. Use the visible
+        // reach on a wide, shallow map, following the direction of its banks.
+        y=Math.min(wy-h*.78,height-h-25);
+        x=wx-w/2+.14*(y+h*.78-wy);
+        if(x<3 || x+w>width-3 || y<3){hide();return;}
+      }
       // The sheet stays tied to its bank. If a walker enters that bank, leave
       // the walker's head and feet clear of the touch target.
       if(!opening && foot[0]>x-14 && foot[0]<x+w+14 && foot[1]>y-8 && foot[1]-50<y+h+16){

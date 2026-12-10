@@ -31,7 +31,7 @@
     return sheet;
   }
 
-  const ready = new Promise(resolve => {
+  const huxiangshiReady = new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
       const sheet = document.createElement("canvas");
@@ -72,6 +72,56 @@
   function smooth(from, to, value) {
     const t = Math.max(0,Math.min(1,(value-from)/(to-from)));
     return t*t*(3-2*t);
+  }
+  const sujunFrame = window.eightHistoricalFrames?.find(frame => frame.registeredBridge === 'H07');
+  let sujunFace;
+  const sujunReady = new Promise(resolve => {
+    if (!sujunFrame?.thumb) { resolve(false); return; }
+    const image = new Image();
+    image.onload = () => { sujunFace = image; resolve(true); };
+    image.onerror = () => resolve(false);
+    image.src = new URL(sujunFrame.thumb, document.baseURI).href;
+  });
+
+  function drawSujunFace(g, {banks, deckWidth, distance}) {
+    if (!sujunFace) return null;
+    const radius = sujunFrame.radius ?? 8;
+    const strength = 1 - smooth(radius * .30, radius, distance);
+    if (strength < .025) return null;
+    const [west,east] = banks;
+    const dx=east[0]-west[0], dy=east[1]-west[1], span=Math.hypot(dx,dy);
+    if (span < 10) return null;
+    // The cutout is the 567 × 307 crop at (140,195) in song songroov's
+    // 960 × 540 photograph. Its inner arch meets the water at (64,250) and
+    // (425,262); its crown is (238,108). Keep the source handedness.
+    const scale=span/361, nx=-dy/span, ny=dx/span;
+    const downX=nx*scale, downY=ny*scale;
+    const acrossX=(dx-12*downX)/361, acrossY=(dy-12*downY)/361;
+    const edge=deckWidth/2+.35;
+    const faceDepth=edge+(250-22)*scale;
+    const tx=west[0]+nx*faceDepth-64*acrossX-250*downX;
+    const ty=west[1]+ny*faceDepth-64*acrossY-250*downY;
+    const point=(u,v)=>[tx+u*acrossX+v*downX, ty+u*acrossY+v*downY];
+    const targets={left:point(64,250),crown:point(238,108),right:point(425,262)};
+    g.save();
+    try {
+      // Bound the entire photograph to the south half-plane so that the
+      // walkable deck, even beyond either landing, stays clear at all zooms.
+      const far=Math.max(g.canvas.width,g.canvas.height)*3;
+      const x=west[0]+nx*edge, y=west[1]+ny*edge, ux=dx/span, uy=dy/span;
+      g.beginPath();
+      g.moveTo(x-ux*far,y-uy*far);g.lineTo(x+ux*far,y+uy*far);
+      g.lineTo(x+ux*far+nx*far,y+uy*far+ny*far);
+      g.lineTo(x-ux*far+nx*far,y-uy*far+ny*far);
+      g.closePath();g.clip();
+      g.transform(acrossX,acrossY,downX,downY,tx,ty);
+      g.globalAlpha*=strength;
+      g.drawImage(sujunFace,0,0,567,307);
+    } finally {g.restore();}
+    const corners=[point(0,22),point(567,22),point(567,307),point(0,307)];
+    const xx=corners.map(p=>p[0]), yy=corners.map(p=>p[1]);
+    return {visible:true,loaded:true,frameId:sujunFrame.id,strength,targets,banks,span,deckWidth,
+      bounds:[Math.min(...xx),Math.min(...yy),Math.max(...xx),Math.max(...yy)]};
   }
   function drawBridgeFace(g, {id, p, phase, overview, enabled, banks, deckWidth}) {
     if (id !== "H02" || phase !== "walk" || overview) return null;
@@ -120,5 +170,6 @@
   }
   // Older controllers query the visibility after rendering. Layer ordering
   // is owned by scene.js, before drawing the walker and labels.
-  window.eightRiverView = Object.freeze({ready,drawBridgeFace,draw:(_g,{view})=>Boolean(view?.photoVisible)});
+  const ready=Promise.all([huxiangshiReady,sujunReady]).then(results=>results.some(Boolean));
+  window.eightRiverView = Object.freeze({ready,drawBridgeFace,drawSujunFace,draw:(_g,{view})=>Boolean(view?.photoVisible)});
 })();

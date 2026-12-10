@@ -2,6 +2,13 @@
   'use strict';
   const gazetteerImages = 'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/';
   const tourismImages = 'https://news.2500sz.com/uploadfiles/202206/09/';
+  const gazetteer = 'https://shizhiku.com/p/detail/wp99fa5ac4b8/';
+  const archivalSources = {
+    H02: ['1980 年代桥照', gazetteerImages+'20181127163457_9994.jpg'],
+    H04: ['1950 年代菉葭巷图录', gazetteer+'#:~:text=50年代河道未填塞前的菉葭巷河景'],
+    H06: ['1990 年代顾家花园河景', gazetteerImages+'20181127163416_5501.jpg'],
+    H08: ['1950 年代大儒巷图录', gazetteer+'#:~:text=大儒巷河景']
+  };
   const originals = {
     H01:gazetteerImages+'20181128091446_7035.jpg',
     H02:gazetteerImages+'20181128091354_2874.jpg',
@@ -39,5 +46,5 @@
       source:'?focus='+st.id+'#eight'
     };
   }
-  window.eightWalkPictures = {scenes,originals,scroll};
+  window.eightWalkPictures = {scenes,originals,archivalSources,scroll};
 })();

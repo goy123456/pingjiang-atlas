@@ -220,6 +220,15 @@
     };
     $('plate-original').href=pictures.originals[st.id];
     $('plate-original').setAttribute('aria-label','查看'+st.name+'桥身原照（新窗口）');
+    const archiveLink=$('plate-archive');
+    if(archiveLink){
+      const citation=pictures.archivalSources[st.id];
+      archiveLink.hidden=!citation;
+      if(citation){
+        archiveLink.href=citation[1];
+        archiveLink.textContent=citation[0]+' ↗';
+      }else archiveLink.removeAttribute('href');
+    }
     update(scene||pictures.scroll(st),scene?'scene':'scroll');
   }
   function refreshReader() {
@@ -383,7 +392,9 @@
     const showArchive=!flight && !overview;
     view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked,drawArchive:showArchive?historical.draw:null,registerBridge:showArchive?historical.registerBridge:null,reducedMotion:motion.matches});
     mapLinks.update(view,{currentId:active().id,hidden:overview||!!flight});
-    const caption=junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
+    const nearbyButton=$('nearby-history');
+    const sceneNote=nearbyButton.hidden?null:historical.lookup('archive-'+nearbyButton.dataset.frame)?.walkNote;
+    const caption=sceneNote || junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
     $('walk-caption').hidden=overview;
     setLinkedText('walk-caption',caption);
     layoutPins(camera,w,h);

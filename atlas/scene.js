@@ -216,6 +216,17 @@
        banks:selectedDeck.inlay.map(pt=>screen(...pt)),deckWidth:selectedDeck.wide*s
      });
    } finally {g.restore();}
+   if (!overview && opt.photosEnabled!==false && opt.registerBridge) {
+     const entry=nearest.find(item=>item.key==='H07');
+     if (entry) {
+       const d=entry.d;
+       const face=window.eightRiverView?.drawSujunFace(g,{
+         banks:d.inlay.map(pt=>screen(...pt)),deckWidth:d.wide*s,
+         distance:Math.hypot(q[0]-d.mx,q[1]-d.my)
+       });
+       if(face)archInlay=face;
+     }
+   }
    const placeArchiveDate=opt.registerBridge && archInlay?.visible && archInlay.strength>.34
      ? opt.registerBridge(archInlay,archiveView) : opt.drawArchive?.(g,archiveView);
    g.save();const vX=vector[0],vY=vector[1],S=Math.abs(vY)>Math.abs(vX),im=sprites[S?'south':'east'];

@@ -65,6 +65,17 @@ test('四处老照片随步行出现，右栏保留本站实拍，关图回到�
         await date.waitFor({state:'visible'});
         const label=await date.boundingBox(),map=await page.locator('#mapbox').boundingBox();
         assert.ok(label.x>=map.x && label.x+label.width<=map.x+map.width,'菉葭巷显影初入画时年代应完整可见');
+        for(const [route,key] of [['H04/tw445','lujia'],['H04/tl365','lujia'],['H06/tw0','gujia'],['H08/w750','daru']]){
+          await page.goto(new URL('#walk-'+route,home).href);
+          await page.locator('#nearby-history[data-frame^="'+key+'-"]:enabled').waitFor({state:'visible'});
+          const clearance=await page.evaluate(key=>{
+            const map=document.getElementById('map'),w=map.clientWidth,h=map.clientHeight;
+            const {camera,foot}=eightWalk.state().view,scale=w/camera.span;
+            const contacts=eightWatersideFrames.joins(key).map(([x,y])=>[w/2+(x-camera.x)*scale,h/2+(y-camera.y)*scale]);
+            return Math.min(...[foot,...contacts].map(([x,y])=>Math.min(x,y,w-x,h-y)));
+          },key);
+          assert.ok(clearance>=8,route+' 走近旧照时应同时看到人物及照片与地图的接点');
+        }
       }
       await page.goto(new URL('#walk-H02/w0',home).href);
       await page.locator('#expose').uncheck();

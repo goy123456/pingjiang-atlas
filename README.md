@@ -44,10 +44,10 @@
 |---|---|---|
 | [胡厢使桥](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w730) | 八十年代的胡厢使桥。照片里的两侧拱脚与拱顶对准步行图上的桥位。 | [苏州市志办，胡厢使桥原照](https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg) |
 | [通利桥西，菉葭巷](https://goy123456.github.io/pingjiang-atlas/#walk-H04/w200) | 五十年代，洪钧故居的后门廊桥横跨菉葭巷河。地图沿通利桥以西的巷道接入廊桥。 | [《平江区志》上册「古城旧影」图录](https://shizhiku.com/p/detail/wp99fa5ac4b8/#:~:text=50年代河道未填塞前的菉葭巷河景) |
-| [众安桥旁，顾家花园段](https://goy123456.github.io/pingjiang-atlas/#walk-H06/w840) | 九十年代的平江河顾家花园段。照片里石岸和水阶的下缘接到地图的水陆交界处。 | [苏州市志办，顾家花园段原照](https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163416_5501.jpg) |
+| [众安桥旁，顾家花园段](https://goy123456.github.io/pingjiang-atlas/#walk-H06/w620) | 九十年代的平江河顾家花园段。照片里石岸和水阶的下缘接到地图的水陆交界处。 | [苏州市志办，顾家花园段原照](https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163416_5501.jpg) |
 | [积庆桥西，大儒巷](https://goy123456.github.io/pingjiang-atlas/#walk-H08/w840) | 五十年代填河前的大儒巷，民居尚临水而建。照片里的石栏顺着今天大儒巷的走向向西延伸。 | [苏州科技大学图书馆《平江区志》电子版](https://library.usts.edu.cn/info/1072/1527.htm) |
 
-四幅图均保留全幅供点开细看，地图显影使用适合桥身或河岸的局部及渐隐边缘。年代取自原图注；菉葭巷和大儒巷两张分别对应 2006 年《平江区志》上册电子版的图像文件 179、178。这四幅档案照片的出处均未标注开放许可。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江区志》书目](https://ci.nii.ac.jp/ncid/BA88996053)
+地图取廊桥两端、水阶折点和石栏柱脚与今图相接，保留接点前方的巷面和河面。三处衔接示意旧照与今日地形的关系，原图注未记精确机位。点开均可看全幅，年代取自原图注。菉葭巷和大儒巷两张分别对应 2006 年《平江区志》上册电子版的图像文件 179、178。这四幅档案照片的出处均未标注开放许可。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江区志》书目](https://ci.nii.ac.jp/ncid/BA88996053)
 
 | 沿途其他照片 | 画面与出处 |
 |---|---|

@@ -194,7 +194,8 @@
      nearest.push({key,r,d,f});g.save();g.translate(d.mx,d.my);g.rotate(d.angle);g.globalAlpha=.57*f;
      stroke(g,[[-d.L/2,d.wide/2],[d.L/2,d.wide/2]],'#956b4e',.13);g.restore()
    }g.restore();
-   const archiveView={q,screen,foot,width:w,height:h,scale:s,reducedMotion:opt.reducedMotion,photoStrength:opt.photoStrength};
+   const archiveInk=[];
+   const archiveView={q,screen,foot,width:w,height:h,scale:s,reducedMotion:opt.reducedMotion,photoStrength:opt.photoStrength,archiveInk};
    let stoneSample=false,twinInlay=false;
    if(opt.photosEnabled!==false)for(const {key,r,d,f} of nearest){
      const t=key===id?p:null,args={id:key,progress:t,focus:f,deck:d.inlay.map(pt=>screen(...pt)),widthPx:d.wide*s,photosEnabled:true};
@@ -224,7 +225,7 @@
    if(im){const W=H*im.naturalWidth/im.naturalHeight;g.imageSmoothingEnabled=false;g.drawImage(im,-W/2,-H,W,H)}
    else {g.fillStyle='#5c6657';g.fillRect(-H*.1,-H*.7,H*.2,H*.67);g.fillStyle='#a49167';g.beginPath();g.arc(0,-H*.78,H*.19,0,7);g.fill()}
    g.restore();
-   const used=[[foot[0]-16,foot[1]-H-3,foot[0]+16,foot[1]+6]],labels=[];
+   const used=[[foot[0]-16,foot[1]-H-3,foot[0]+16,foot[1]+6],...archiveInk],labels=[];
    if(archInlay?.visible){
      const ring=[...archInlay.banks,...Object.values(archInlay.targets)];
      const xx=ring.map(pt=>pt[0]),yy=ring.map(pt=>pt[1]);
@@ -262,7 +263,15 @@
      const x=mx+step*(sx+(isNS?0:-.19)),y=my+step*sy;
      if(inWater(x,y)){const n=labels.length;label(station.river||window.eightGuide.stations.find(z=>z.id===id)?.river,screen(x,y),0,0,'water');if(labels.length>n)break}
    }
-   if(!link&&!opt.pair){label(opt.start||route.start,screen(...line[0]),0,20);if((opt.start||route.start)!==(opt.end||route.end))label(opt.end||route.end,screen(...line.at(-1)),0,20);}
+   if(!link&&!opt.pair){
+     const ends=[[opt.start||route.start,line[0]],[opt.end||route.end,line.at(-1)]];
+     for(const [name,point] of ends){
+       if(labels.includes(name))continue;
+       const anchor=screen(...point);
+       label(name,anchor,0,20);
+       if(archiveInk.length && !labels.includes(name))label(name,anchor,0,-18);
+     }
+   }
    }
    if(typeof placeArchiveDate==='function')placeArchiveDate(used);
    g.save();g.font='10px system-ui,sans-serif';g.textAlign='right';g.textBaseline='bottom';g.lineWidth=2.6;g.strokeStyle='rgba(241,239,224,.82)';g.strokeText('© OpenStreetMap contributors',w-5,h-3);g.fillStyle='#4e6358';g.fillText('© OpenStreetMap contributors',w-5,h-3);g.restore();

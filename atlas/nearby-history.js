@@ -111,7 +111,7 @@
       if(h<1){hide();return;}
       return positionButton(frame,x,y,w,h,photo.strength,width,height);
     }
-    function draw(g,{q,screen,foot,width,height,scale,reducedMotion,photoStrength}) {
+    function draw(g,{q,screen,foot,width,height,scale,reducedMotion,photoStrength,archiveInk}) {
       const hit=closestPhoto(q);
       if(!hit){hide();return;}
       const {frame,radius,distance}=hit;
@@ -123,6 +123,13 @@
       if(frame.waterside && window.eightWatersideFrames){
         const area=window.eightWatersideFrames.draw(g,plate,frame.waterside,{screen,foot,width,height,scale,reducedMotion},strength);
         if(!area){hide();return;}
+        if(strength>.3 && archiveInk){
+          const joins=window.eightWatersideFrames.joins?.(frame.waterside)||[];
+          for(let i=1;i<joins.length;i++){
+            const [x,y]=screen(...joins[i-1]),[xx,yy]=screen(...joins[i]);
+            archiveInk.push([Math.min(x,xx)-4,Math.min(y,yy)-7,Math.max(x,xx)+4,Math.max(y,yy)+7]);
+          }
+        }
         return positionButton(frame,area.x,area.y,area.w,area.h,strength,width,height,area.dates);
       }
       const [anchorX,ay]=screen(...frame.xy);

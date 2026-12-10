@@ -44,13 +44,13 @@ window.eightHistoricalFrames = [
   {
     id: 'lujia-1950s', walkStation: 'H04', title: '菉葭巷河与洪宅后门廊桥', date: '1950 年代',
     xy: [410,599.37], waterside: 'lujia', radius: 9, src: 'media/archive-lujia-1950s.webp',
-    caption: '通利桥西接菉葭巷。旧照记录了填河前的巷内水道与洪钧故居后门廊桥。地图沿巷南侧接入廊桥局部，示意这一段旧水巷。',
+    caption: '通利桥西接菉葭巷。旧照记录了填河前的巷内水道与洪钧故居后门廊桥。地图沿今天的巷边接入廊桥，示意这一段旧水巷。',
     credit: '苏州市平江区地方志编纂委员会编《平江区志》上册「古城旧影」，图版 179。摄影者及确切年份未载。',
     source: pingjiangBook, relatedSource: pingjiangCatalogue, relatedLabel: '原书图录 ↗'
   },
   {
     id: 'gujia-1990s', walkStation: 'H06', title: '平江河顾家花园段', date: '1990 年代',
-    xy: [437,667.06], waterside: 'gujia', radius: 9, src: 'media/archive-gujia-1990s.webp',
+    xy: [431.77,667.91], waterside: 'gujia', radius: 13, src: 'media/archive-gujia-1990s.webp',
     caption: '旧照摄于众安桥附近的平江河顾家花园段。岸边有人俯身，水阶沿着白墙伸向河面。地图借这一段岸线呈现照片里的水阶。',
     credit: '苏州市地方志编纂委员会办公室《平江河上的老桥》，2018 年刊载。原图注记为摄于九十年代。',
     source: pingjiangGazetteerArticle+'#:~:text=顾家花园段',

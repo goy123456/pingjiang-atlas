@@ -1,111 +1,194 @@
 (() => {
   'use strict';
 
-  // Two observed features in the photograph and a short reach of the mapped
-  // bank or lane. These are visual joins, not historical camera positions.
+  // Each row pairs a point on the original photograph with a point on the
+  // street plate: [photo u, photo v, map x, map y]. They are scenic joins.
   const reaches = {
     lujia: {
       // The private gallery belongs in the lane west of Tongli Bridge.
-      // Keep it on the south side of that lane, clear of the existing crossing.
-      seam: [[.29,.70,407.3,601.16],[.74,.69,413.7,599.63]],
-      height: .92, origin: [.57,.64], focus: [.17,.39,.82,.82],
-      outline: [[-.06,.12],[.12,.12],[.21,.21],[.29,.05],[.44,.06],[.57,.17],
-        [.60,.32],[.52,.49],[.64,.40],[.70,.33],[.72,.26],[.77,.22],[.84,.13],
-        [.89,.11],[.93,.14],[1.06,.24],[1.06,.92],[.85,.95],[.75,.79],
-        [.63,.78],[.62,.91],[.44,.96],[.30,.91],[.28,.79],[.12,.87],[-.06,.90]],
-      bottom: [.81,.99]
+      // The sill meets masonry at both ends. Let the northern paving edge
+      // continue from the far shoe into the actual lane mouth by the river.
+      seam: [[.269,.697,407.95,598.680],[.432,.701,411.038,597.940],
+        [.591,.695,414.050,597.218],[.743,.692,416.930,596.527]],
+      foreground: [.07,.57], mouth: [416.93,596.53,.24,1.6],
+      height: .97, focus: [.25,.44,.77,.72], dates: [.50,.35,.64]
     },
     gujia: {
       // The north lip of the small western inlet meets Pingjiang River here.
       // The photographed masonry/water boundary follows this mapped edge.
-      seam: [[.10,.80,420.64,675.04],[.83,.63,431.41,673.28]],
-      height: 1, origin: [.33,.67], focus: [.10,.32,.87,.80],
-      outline: [[-.05,.32],[.13,.33],[.13,.215],[.28,.181],[.29,.15],
-        [.36,.115],[.62,.068],[.655,.12],[.695,.178],[.757,.161],[.98,.132],
-        [1.05,.15],[1.05,.79],[.77,.83],[.56,.81],[.48,.89],[.27,.95],[-.05,.99]],
-      bottom: [.81,.99]
+      // The low step under the bent figure juts into the water; the run of
+      // masonry beyond it meets the curve at the inlet's actual mouth.
+      seam: [[.044,.744,419.50,675.221],[.122,.730,420.612,675.120],
+        [.200,.758,421.724,675.339],[.310,.730,423.292,674.703],
+        [.570,.667,426.999,674.029],[.830,.620,430.705,673.395],
+        [.965,.588,432.630,672.435]],
+      foreground: [.18,1.16], mouth: [432.63,672.44,.13,1.65],
+      height: .97, focus: [.13,.39,.88,.75], dates: [.46,.29,.68]
     },
     daru: {
-      // The stone towpath recedes along Daru Lane. Both joins lie west of
-      // Jiqing Bridge, on the north edge of the present lane.
-      seam: [[.09,.838,452.63,839.14],[.53,.646,460.1,837.87]],
-      height: .94, origin: [.39,.68], focus: [.12,.38,.89,.79],
-      outline: [[-.06,.30],[.045,.287],[.105,.312],[.14,.292],[.19,.31],
-        [.214,.287],[.29,.324],[.38,.374],[.44,.335],[.45,.24],[.53,.15],
-        [.63,.22],[.67,.31],[.72,.25],[.72,.04],[.81,.03],[.815,.17],
-        [.96,.16],[1.05,.12],[1.06,.88],[.84,.85],[.73,.84],[.60,.95],
-        [.45,.95],[.35,.91],[.23,.93],[.08,.98],[-.06,.98]],
-      bottom: [.86,1]
+      // The stone uprights recede towards the bridge. Their feet follow the
+      // northern paving edge, leaving the foreground of today's lane open.
+      seam: [[.036,.861,455.01,837.541],[.150,.788,457.668,837.088],
+        [.292,.735,460.979,836.525],[.425,.675,464.081,835.997],
+        [.503,.642,465.900,835.687]],
+      foreground: [.09,.88], mouth: [465.90,835.69,.14,2.75],
+      height: .96, focus: [.095,.405,.555,.797], dates: [.29,.17,.40]
     }
   };
 
-  function gradient(g,x1,y1,x2,y2,stops,w,h) {
-    const fade=g.createLinearGradient(x1,y1,x2,y2);
-    for(const [at,opacity] of stops)fade.addColorStop(at,'rgba(0,0,0,'+opacity+')');
-    g.fillStyle=fade;g.fillRect(0,0,w,h);
+  // Each column follows the façade, stonework or timber that survives in this
+  // photograph. Outer foliage, walls and reflections have wider, softer margins.
+  // Column samples are [x, upper extent, feature, lower extent]. Row samples
+  // give [y, left extent, right extent] so no straight paper edge is exposed.
+  const edges = {
+    lujia: {
+      columns:[[0,.41,.72,.88],[.13,.31,.72,.87],[.23,.23,.70,.85],
+        [.272,.21,.696,.84],[.39,.15,.70,.91],[.47,.14,.70,.94],
+        [.56,.28,.70,.91],[.64,.31,.698,.84],[.74,.18,.696,.82],
+        [.81,.09,.70,.87],[.91,.19,.71,.83],[1,.34,.70,.80]],
+      rows:[[0,.19,.78],[.22,.12,.89],[.38,.10,.91],[.57,.03,.95],
+        [.70,.01,.95],[.82,.04,.94],[1,.21,.76]],
+      side:.16, top:.24, bottom:.115, background:.42, reflection:.145,
+      origin:.64
+    },
+    gujia: {
+      columns:[[0,.27,.74,.86],[.11,.26,.734,.89],[.20,.17,.759,.94],
+        [.30,.10,.731,.88],[.43,.07,.70,.83],[.56,.025,.677,.82],
+        [.65,.095,.655,.805],[.73,.13,.637,.78],[.84,.09,.615,.77],
+        [.97,.09,.587,.735],[1,.14,.58,.72]],
+      rows:[[0,.23,.81],[.22,.09,.97],[.39,.035,.98],[.57,.015,.97],
+        [.71,-.01,.95],[.82,.015,.89],[1,.14,.76]],
+      side:.13, top:.15, bottom:.095, background:.70, reflection:.10,
+      origin:.23
+    },
+    daru: {
+      columns:[[0,.30,.88,.99],[.035,.28,.86,.995],[.14,.265,.792,.98],
+        [.29,.31,.735,.95],[.43,.26,.675,.90],[.51,.14,.64,.865],
+        [.62,.22,.61,.84],[.70,.24,.58,.79],[.76,.12,.58,.77],
+        [.86,.195,.57,.76],[1,.28,.59,.78]],
+      rows:[[0,.34,.70],[.20,.21,.73],[.37,.14,.77],[.51,.085,.82],
+        [.68,.025,.76],[.81,-.02,.67],[.94,.04,.54],[1,.12,.50]],
+      side:.16, top:.19, bottom:.135, background:.51, reflection:.21,
+      origin:.32
+    }
+  };
+
+  function ease(t){
+    const n=Math.max(0,Math.min(1,t));
+    return n*n*(3-2*n);
   }
 
-  function prepare(image,key) {
-    const site=reaches[key], plate=document.createElement('canvas');
-    const w=plate.width=image.naturalWidth, h=plate.height=image.naturalHeight;
-    const mask=document.createElement('canvas');mask.width=w;mask.height=h;
-    const m=mask.getContext('2d');
-    m.filter='blur('+Math.max(1.4,w*.007)+'px)';
-    m.beginPath();
-    for(const [i,[x,y]] of site.outline.entries()){
-      if(i===0)m.moveTo(x*w,y*h);else m.lineTo(x*w,y*h);
+  function sampleProfile(points,at,column){
+    const last=points.length-1;
+    for(let i=1;i<=last;i++){
+      const [a,b]=[points[i-1],points[i]];
+      if(at>b[0])continue;
+      const t=(at-a[0])/(b[0]-a[0]);
+      return a[column]+(b[column]-a[column])*t;
     }
-    m.closePath();m.fill();
+    return points[last][column];
+  }
+
+  const arrivals=new WeakMap();
+  function registration(site,plate) {
+    const first=site.seam[0],last=site.seam.at(-1),du=last[0]-first[0];
+    const width=(last[2]-first[2])/du,height=width*plate.height/plate.width*site.height;
+    const skew=(last[3]-first[3]-(last[1]-first[1])*height)/du;
+    const left=first[2]-first[0]*width,top=first[3]-first[1]*height-first[0]*skew;
+    function column(u) {
+      let i=1;
+      while(i<site.seam.length-1 && site.seam[i][0]<u)i++;
+      const [a,b]=[site.seam[i-1],site.seam[i]],t=(u-a[0])/(b[0]-a[0]);
+      const v=a[1]+t*(b[1]-a[1]),bank=a[3]+t*(b[3]-a[3]);
+      const offset=(bank-top-u*skew)/height-v;
+      return {v,bank,offset,x:left+u*width};
+    }
+    return {width,height,skew,left,top,column};
+  }
+  function prepare(image,key) {
+    const edge=edges[key],site=reaches[key],plate=document.createElement('canvas');
+    const w=plate.width=image.naturalWidth,h=plate.height=image.naturalHeight;
+    const geometry=registration(site,plate);
+    const contact=Array.from({length:w},(_,x)=>geometry.column((x+.5)/w));
+    const [front,fadeEnd]=site.foreground,[mx,my,bankSlope,mouthFade]=site.mouth;
+    const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+    const m=mask.getContext('2d'),matte=m.createImageData(w,h);
+    const cols=Array.from({length:w},(_,x)=>
+      [1,2,3].map(c=>sampleProfile(edge.columns,(x+.5)/w,c)));
+    for(let y=0;y<h;y++){
+      const v=(y+.5)/h,left=sampleProfile(edge.rows,v,1),right=sampleProfile(edge.rows,v,2);
+      for(let x=0;x<w;x++){
+        const u=(x+.5)/w,[top,seam,bottom]=cols[x];
+        const sides=ease((u-left)/edge.side)*ease((right-u)/edge.side);
+        const skirt=ease((v-top)/edge.top)*ease((bottom-v)/edge.bottom);
+        // Keep the contact line sharp. Distant buildings recede into map paper,
+        // and progressively more mapped water shows through the reflections.
+        const above=edge.background+(1-edge.background)*ease((v-seam+.37)/.30);
+        const below=1-.86*ease((v-seam-.012)/edge.reflection);
+        // Restore the mapped foreground where the pavement or open water
+        // continues under the contact. The east bank also stays in front.
+        const c=contact[x],depth=(v-c.v)*geometry.height,worldY=c.bank+depth;
+        const foreground=1-ease((depth-front)/(fadeEnd-front));
+        const atMouth=1-ease((c.x-mx-(worldY-my)*bankSlope)/mouthFade);
+        matte.data[(y*w+x)*4+3]=Math.round(255*sides*skirt*above*below*foreground*atMouth);
+      }
+    }
+    m.putImageData(matte,0,0);
+    const cut=document.createElement('canvas');cut.width=w;cut.height=h;
+    const cg=cut.getContext('2d');
+    cg.drawImage(image,0,0);cg.globalCompositeOperation='destination-in';cg.drawImage(mask,0,0);
+    // Register the individual shoes, treads or railing feet once at native
+    // resolution. Each column remains upright as the shore changes slope.
     const g=plate.getContext('2d');
-    g.drawImage(image,0,0);
-    g.globalCompositeOperation='destination-in';
-    g.drawImage(mask,0,0);
-    gradient(g,0,0,w,0,[[0,0],[.06,.32],[.18,1],[.82,1],[.94,.34],[1,0]],w,h);
-    gradient(g,0,0,0,h,[[0,0],[.10,.33],[.28,1],[site.bottom[0],1],[site.bottom[1],0]],w,h);
+    for(let x=0;x<w;x++){
+      const shift=Math.round(contact[x].offset*h);
+      g.drawImage(cut,x,0,1,h,x,shift,1,h);
+    }
+    // Precompute where each part of the subject develops. Only this small
+    // opacity field is resampled as the walker moves; the photograph stays sharp.
+    const mw=144,mh=Math.round(mw*h/w),field=new Uint8Array(mw*mh);
+    for(let x=0;x<mw;x++){
+      const u=(x+.5)/mw,seam=sampleProfile(edge.columns,u,2),offset=geometry.column(u).offset;
+      const along=Math.abs(u-edge.origin)/Math.max(edge.origin,1-edge.origin);
+      for(let y=0;y<mh;y++){
+        const v=(y+.5)/mh-offset,across=Math.abs(v-seam)/(v<seam ? .65 : .38);
+        field[y*mw+x]=Math.round(255*Math.min(.80,.37*along+.54*across));
+      }
+    }
+    arrivals.set(plate,{field,mask:m.createImageData(mw,mh),geometry});
     return plate;
   }
 
-  const reveal=document.createElement('canvas');
-  function develop(plate,site,strength,walker,w,h,reducedMotion) {
-    const [u,v,walkerHeight]=walker;
-    const nearby=u>-.04 && u<1.04 && v>-.04 && v<1.04+walkerHeight/h;
-    if(!nearby && (strength>=.9 || reducedMotion))return plate;
+  const reveal=document.createElement('canvas'),aperture=document.createElement('canvas');
+  const opacityTable=new Uint8Array(256);
+  let lastPlate,lastLevel;
+  function develop(plate,strength,w,reducedMotion) {
+    if(reducedMotion || strength>=.98)return plate;
+    const level=Math.round(strength*128);
     const dw=Math.min(plate.width,Math.max(1,Math.ceil(w*1.5)));
     const dh=Math.max(1,Math.round(dw*plate.height/plate.width));
+    if(lastPlate===plate && lastLevel===level && reveal.width===dw && reveal.height===dh)return reveal;
+    lastPlate=plate;lastLevel=level;
+    const {field,mask}=arrivals.get(plate),{width,height}=mask;
+    if(aperture.width!==width)aperture.width=width;
+    if(aperture.height!==height)aperture.height=height;
+    const m=aperture.getContext('2d');
+    for(let i=0;i<256;i++)opacityTable[i]=Math.round(255*ease((level/128-i/255+.08)/.24));
+    for(let i=0;i<field.length;i++)mask.data[i*4+3]=opacityTable[field[i]];
+    m.putImageData(mask,0,0);
     if(reveal.width!==dw)reveal.width=dw;
     if(reveal.height!==dh)reveal.height=dh;
-    const ctx=reveal.getContext('2d');
-    ctx.save();ctx.clearRect(0,0,dw,dh);ctx.drawImage(plate,0,0,dw,dh);
-    if(strength<.9 && !reducedMotion){
-      const [ox,oy]=site.origin;
-      const far=Math.hypot(Math.max(ox,1-ox)*dw,Math.max(oy,1-oy)*dh);
-      const reach=far*(.19+strength*1.36);
-      const mask=ctx.createRadialGradient(ox*dw,oy*dh,Math.max(0,reach-far*.33),ox*dw,oy*dh,reach);
-      mask.addColorStop(0,'black');mask.addColorStop(1,'transparent');
-      ctx.globalCompositeOperation='destination-in';ctx.fillStyle=mask;ctx.fillRect(0,0,dw,dh);
-    }
-    if(nearby){
-      // Let map ink show through immediately behind the walker's silhouette.
-      ctx.globalCompositeOperation='destination-out';
-      ctx.translate(u*dw,(v-walkerHeight*.45/h)*dh);
-      ctx.scale(Math.max(8,walkerHeight*.35)*dw/w,walkerHeight*.77*dh/h);
-      const clear=ctx.createRadialGradient(0,0,0,0,0,1);
-      clear.addColorStop(0,'rgba(0,0,0,.83)');clear.addColorStop(.40,'rgba(0,0,0,.63)');clear.addColorStop(1,'transparent');
-      ctx.fillStyle=clear;ctx.fillRect(-1,-1,2,2);
-    }
-    ctx.restore();return reveal;
+    const g=reveal.getContext('2d');
+    g.save();g.clearRect(0,0,dw,dh);g.drawImage(plate,0,0,dw,dh);
+    g.globalCompositeOperation='destination-in';g.drawImage(aperture,0,0,dw,dh);g.restore();
+    return reveal;
   }
 
   function draw(g,plate,key,{screen,scale,width,height,foot,reducedMotion},strength) {
     const site=reaches[key];
-    const [[u,v,x,y],[u2,v2,x2,y2]]=site.seam;
-    const [ax,ay]=screen(x,y),[bx,by]=screen(x2,y2);
-    const w=(bx-ax)/(u2-u);
-    const h=w*plate.height/plate.width*site.height;
-    // Keep every photographed vertical upright. Only the ground-line slope
-    // changes, so the steps, gallery railing and towpath meet their own reach.
-    const skew=(by-ay-(v2-v)*h)/(u2-u);
-    const left=ax-u*w,top=ay-v*h-u*skew;
+    const {geometry}=arrivals.get(plate);
+    const [left,top]=screen(geometry.left,geometry.top);
+    const w=geometry.width*scale,h=geometry.height*scale,skew=geometry.skew*scale;
     const pixel=(a,b)=>[left+a*w,top+b*h+a*skew];
     const [u0,v0,u1,v1]=site.focus;
     const corners=[pixel(u0,v0),pixel(u1,v0),pixel(u0,v1),pixel(u1,v1)];
@@ -115,9 +198,8 @@
           y1=Math.min(height-18,Math.max(...corners.map(p=>p[1])));
     if(x1<=x0 || y1<=y0)return null;
     const [fx,fy]=foot;
-    const uFoot=(fx-left)/w,vFoot=(fy-top-uFoot*skew)/h;
     const walkerHeight=Math.max(width<570?25:34,Math.min(width<570?42:54,scale*2.15));
-    const bitmap=develop(plate,site,strength,[uFoot,vFoot,walkerHeight],w,h,reducedMotion);
+    const bitmap=develop(plate,strength,w,reducedMotion);
     g.save();g.globalAlpha*=strength;
     g.transform(w/plate.width,skew/plate.width,0,h/plate.height,left,top);
     g.drawImage(bitmap,0,0,plate.width,plate.height);g.restore();
@@ -137,9 +219,16 @@
     choices.sort((a,b)=>b.w*b.h-a.w*a.h);
     const area=choices[0];
     if(!area)return null;
-    area.dates=[.53,.27,.74].map(a=>pixel(a,1.02))
+    area.dates=site.dates.map(a=>{
+      const c=geometry.column(a),[x,y]=pixel(a,c.v+c.offset);
+      return [x,y+site.foreground[1]*scale+10];
+    })
       .filter(([x,y])=>x>=30 && x<=width-30 && y>=12 && y<=height-13);
     return area;
   }
-  window.eightWatersideFrames={prepare,draw};
+  const mapJoins=Object.fromEntries(Object.entries(reaches).map(([key,site])=>
+    [key,site.seam.map(p=>[p[2],p[3]])]));
+  const empty=[];
+  const joins=key=>mapJoins[key] || empty;
+  window.eightWatersideFrames={prepare,draw,joins};
 })();

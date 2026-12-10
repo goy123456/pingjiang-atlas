@@ -396,6 +396,30 @@
     const axis=(v,anchor,limit)=>v+Math.sign(anchor-v)*Math.max(0,Math.abs(anchor-v)-limit);
     return {x:phase==='walk'?axis(q[0],bridge[0],span*.29):q[0],y:phase==='walk'?axis(q[1],bridge[1],span*h/w*.29):q[1],span};
   }
+  const watersideStops=(window.eightHistoricalFrames || []).filter(frame=>frame.waterside);
+  function frameWaterside(base,q,w,h,junction) {
+    // Keep the same ground in view when the visitor toggles the photograph.
+    if(overview)return base;
+    const spot=watersideStops.find(frame=>distance(q,frame.xy)<frame.radius+7);
+    const joins=spot && window.eightWatersideFrames?.joins?.(spot.waterside);
+    if(!joins?.length)return base;
+    const points=[q,...joins];
+    // At a paired crossing keep the other bridge in the same north-up view.
+    if(junction)for(const id of junction.pair){
+      const [x,y]=routes[id].xy;
+      points.push([base.x+(x-base.x)*junction.weight,base.y+(y-base.y)*junction.weight]);
+    }
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const insetX=Math.min(64,w*.13),insetY=Math.min(56,h*.15);
+    const span=Math.max(base.span,(right-left)*w/(w-2*insetX),(bottom-top)*w/(h-2*insetY));
+    const roomX=span*(.5-insetX/w),roomY=span*(h/2-insetY)/w;
+    const x=Math.min(left+roomX,Math.max(right-roomX,base.x));
+    const y=Math.min(top+roomY,Math.max(bottom-roomY,base.y));
+    // Anticipate the real join from either direction, before the image loads.
+    const weight=1-easeBetween(distance(q,spot.xy),spot.radius*.86,spot.radius+7);
+    return {x:base.x+(x-base.x)*weight,y:base.y+(y-base.y)*weight,span:base.span+(span-base.span)*weight};
+  }
   function cameraFor(target) {
     if(!flight)return target;
     const t=clamp((performance.now()-flight.at)/590);
@@ -420,7 +444,9 @@
     const ratio=Math.min(devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
     ctx.setTransform(W/w,0,0,H/h,0,0);
-    const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),camera=cameraFor(frameJunction(mapView(q,w,h),junction,w,h)),r=route();
+    const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),r=route();
+    const base=frameJunction(mapView(q,w,h),junction,w,h);
+    const camera=cameraFor(frameWaterside(base,q,w,h,junction));
     const showArchive=!flight && !overview && $('expose').checked;
     if(!showArchive)historical.hide();
     view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked,drawArchive:showArchive?historical.draw:null,registerBridge:showArchive?historical.registerBridge:null,hideArchive:historical.hide,reducedMotion:motion.matches,photoStrength});

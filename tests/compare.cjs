@@ -59,6 +59,13 @@ test('四处老照片随步行出现，右栏保留本站实拍，关图回到�
         const position=Number(await page.locator('#progress').inputValue());
         assert.ok(route==='w1000'?position<500:position>500);
       }
+      if(width===320){
+        await page.goto(new URL('#walk-H04/tw441',home).href);
+        const date=page.locator('#nearby-history[data-frame="lujia-1950s"]:enabled .archive-date');
+        await date.waitFor({state:'visible'});
+        const label=await date.boundingBox(),map=await page.locator('#mapbox').boundingBox();
+        assert.ok(label.x>=map.x && label.x+label.width<=map.x+map.width,'菉葭巷显影初入画时年代应完整可见');
+      }
       await page.goto(new URL('#walk-H02/w0',home).href);
       await page.locator('#expose').uncheck();
       await page.locator('#visit-archive').click();
@@ -91,6 +98,57 @@ test('离开显影地点会淡出，沿途彩色实景仍可打开', async () =>
     await page.goto(new URL('#walk-H07/tw345',home).href);
     await page.locator('#nearby-history[data-frame="sujun-arch-2016"]:enabled').waitFor({state:'visible'});
   } finally {await browser.close();}
+});
+
+test('连续步行经过相邻拍摄点时，每次显影都能清楚看满一秒半', async () => {
+  const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
+  const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  async function follow(start,stop,expected){
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    try{
+      await page.goto(new URL('#walk-'+start,home).href);
+      await page.waitForFunction(()=>window.eightWalk?.state().loaded);
+      await page.evaluate(()=>{
+        const button=document.querySelector('#nearby-history'), date=button.querySelector('.archive-date');
+        const ended=[];
+        let shot=null;
+        function sample(now){
+          const frame=button.hidden?'':button.dataset.frame;
+          if(shot && frame!==shot.frame){
+            if(shot.since!==null)shot.longest=Math.max(shot.longest,now-shot.since);
+            ended.push({frame:shot.frame,clear:Math.round(shot.longest)});
+            shot=null;
+          }
+          if(frame && !shot)shot={frame,since:null,longest:0};
+          if(shot){
+            const readable=!button.disabled && Number(getComputedStyle(date).opacity)>=.7;
+            if(readable && shot.since===null)shot.since=now;
+            if(!readable && shot.since!==null){
+              shot.longest=Math.max(shot.longest,now-shot.since);
+              shot.since=null;
+            }
+          }
+          requestAnimationFrame(sample);
+        }
+        window.endedExposures=ended;
+        requestAnimationFrame(sample);
+      });
+      await page.locator('#play').click();
+      await page.waitForFunction(id=>{
+        const s=eightWalk.state();
+        return s.id===id && s.phase==='walk' && s.p>.97;
+      },stop,{timeout:90000});
+      const ended=await page.evaluate(()=>window.endedExposures);
+      assert.ok(ended.some(e=>e.frame===expected),start+' → '+stop+' '+JSON.stringify(ended));
+      for(const e of ended)assert.ok(e.clear>=1500,start+' '+e.frame+' 清晰可读 '+e.clear+' ms');
+    }finally{await page.close();}
+  }
+  try{
+    await Promise.all([
+      follow('H01/l740','H02','huxiangshi-1980s'),
+      follow('H06/tl720','H07','sujun-arch-2016')
+    ]);
+  }finally{await browser.close();}
 });
 
 test('八桥全览保留古左今右、双向拖动和八桥定位', async () => {

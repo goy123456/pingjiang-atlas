@@ -7,6 +7,7 @@
   // The glass-free edge of the old double-bridge study: keep the photograph
   // upright, feather the paper edges, then develop it outward from the bank.
   function prepare(image,frame) {
+    if(frame.waterside && window.eightWatersideFrames)return window.eightWatersideFrames.prepare(image,frame.waterside);
     const [x,y,w,h]=frame.crop || [0,0,1,1];
     const sw=image.naturalWidth*w, sh=image.naturalHeight*h;
     const ratio=Math.min(1,760/Math.max(sw,sh));
@@ -42,12 +43,13 @@
     const developed=document.createElement('canvas');
     const bridgePhoto={...window.eightWalkPictures.scenes.H02,id:'huxiangshi-2012',date:'2012 年',title:'胡厢使桥',caption:'Kevin A. McGill 摄于 2012 年 1 月 4 日。顺着桥额可辨认胡厢使桥，水中映着桥拱与两侧房屋。',relatedSource:'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg',relatedLabel:'看八十年代的胡厢使桥 ↗'};
     all.set('archive-'+bridgePhoto.id,bridgePhoto);
-    let current=null, bounds=null;
+    let current=null, bounds=null, exposure=null, dateHalfWidth=0, measuredWidth=0;
     function fetchPlate(frame) {
       if(plates.has(frame))return plates.get(frame);
       const image=new Image();
       plates.set(frame,null);
       image.onload=()=>{plates.set(frame,prepare(image,frame));onLoad();};
+      image.onerror=()=>{plates.set(frame,false);onLoad();};
       image.src=frame.thumb || frame.src;
       return null;
     }
@@ -58,20 +60,30 @@
         return {frame,distance,radius:frame.radius ?? 12};
       }).filter(hit=>hit.distance<hit.radius).sort((a,b)=>a.distance-b.distance);
     }
-    function hide() {button.hidden=true;current=null;bounds=null;}
+    const closestPhoto=xy=>nearby(xy).find(({frame})=>!frame.registeredBridge && !frame.companion);
+    function loadingAt(xy) {
+      const hit=closestPhoto(xy);
+      if(!hit || smooth((1-hit.distance/hit.radius)/.72)<.8)return null;
+      return fetchPlate(hit.frame)===null?hit.frame.id:null;
+    }
+    function hide() {button.hidden=true;current=null;bounds=null;exposure=null;}
     function placeDate(occupied) {
       if(!bounds)return;
-      const {x,y,w,h}=bounds,half=Math.min(w/2,Math.max(24,current.date.length*4.6));
-      const locations=[[w/2,h+6],[half+2,h+6],[w-half-2,h+6],[w/2,8],[half+2,8],[w-half-2,8]];
+      const {x,y,w,h,width,height}=bounds,half=dateHalfWidth;
+      const locations=[...(bounds.dates||[]).map(([px,py])=>[px-x,py-y]),
+        [w/2,h+6],[half+2,h+6],[w-half-2,h+6],[w/2,8],[half+2,8],[w-half-2,8]];
       for(const [dx,dy] of locations){
-        const cx=x+dx,cy=y+dy;
+        const cx=clamp(x+dx,half+4,width-half-4),cy=clamp(y+dy,11,height-11);
         if(occupied.some(([l,t,r,b])=>cx+half>l && cx-half<r && cy+8>t && cy-8<b))continue;
-        date.style.left=dx+'px';date.style.top=dy+'px';return;
+        date.style.left=cx-x+'px';date.style.top=cy-y+'px';return;
       }
-      date.style.left=w/2+'px';date.style.top='8px';
+      date.style.left=clamp(x+w/2,half+4,width-half-4)-x+'px';
+      date.style.top=clamp(y+8,11,height-11)-y+'px';
     }
-    function positionButton(frame,x,y,w,h,strength) {
-      if(current!==frame){
+    function positionButton(frame,x,y,w,h,strength,width,height,dates) {
+      exposure={id:frame.id,strength};
+      const changed=current!==frame;
+      if(changed){
         current=frame;
         button.setAttribute('aria-label','放大照片，'+frame.date+'，'+frame.title);
         button.dataset.frame=frame.id;date.textContent=frame.date;
@@ -80,7 +92,11 @@
       button.style.left=x+'px';button.style.top=y+'px';
       button.style.width=w+'px';button.style.height=(h+13)+'px';
       date.style.opacity=String(smooth((strength-.3)/.5));
-      bounds={x,y,w,h};
+      if(changed || measuredWidth!==width){
+        dateHalfWidth=Math.ceil(date.offsetWidth/2);
+        measuredWidth=width;
+      }
+      bounds={x,y,w,h,width,height,dates};
       return placeDate;
     }
     function registerBridge(photo,{width,height,foot}){
@@ -93,16 +109,22 @@
       const y=Math.max(5,top,feetInColumn?foot[1]+8:0);
       const h=Math.min(Math.max(31,bottom-y),height-y-19);
       if(h<1){hide();return;}
-      return positionButton(frame,x,y,w,h,photo.strength);
+      return positionButton(frame,x,y,w,h,photo.strength,width,height);
     }
-    function draw(g,{q,screen,foot,width,height,scale,reducedMotion}) {
-      const hit=nearby(q).find(({frame})=>!frame.registeredBridge && !frame.companion);
+    function draw(g,{q,screen,foot,width,height,scale,reducedMotion,photoStrength}) {
+      const hit=closestPhoto(q);
       if(!hit){hide();return;}
       const {frame,radius,distance}=hit;
       const t=smooth((1-distance/radius)/.72);
-      const strength=reducedMotion?Number(t>=.36):t;
+      const naturalStrength=reducedMotion?Number(t>=.36):t;
       const plate=fetchPlate(frame);
-      if(!plate || strength<.025){hide();return;}
+      if(!plate || naturalStrength<.025){hide();return;}
+      const strength=photoStrength?photoStrength(frame.id,naturalStrength):naturalStrength;
+      if(frame.waterside && window.eightWatersideFrames){
+        const area=window.eightWatersideFrames.draw(g,plate,frame.waterside,{screen,foot,width,height,scale,reducedMotion},strength);
+        if(!area){hide();return;}
+        return positionButton(frame,area.x,area.y,area.w,area.h,strength,width,height,area.dates);
+      }
       const [anchorX,ay]=screen(...frame.xy);
       const ax=clamp(anchorX,5,width-5);
       const aspect=plate.width/plate.height;
@@ -166,10 +188,10 @@
         bitmap=developed;
       }
       g.save();g.globalAlpha*=Math.min(1,strength*2.2);g.drawImage(bitmap,x,y,w,h);g.restore();
-      return positionButton(frame,x,y,w,h,strength);
+      return positionButton(frame,x,y,w,h,strength,width,height);
     }
     button.onclick=()=>{if(current)onOpen('archive-'+current.id);};
-    return {draw,registerBridge,hide,nearby,lookup:key=>all.get(key)};
+    return {draw,registerBridge,hide,nearby,loadingAt,lookup:key=>all.get(key),exposure:()=>exposure};
   }
   window.eightNearbyHistory={create};
 })();

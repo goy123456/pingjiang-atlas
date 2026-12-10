@@ -194,7 +194,7 @@
      nearest.push({key,r,d,f});g.save();g.translate(d.mx,d.my);g.rotate(d.angle);g.globalAlpha=.57*f;
      stroke(g,[[-d.L/2,d.wide/2],[d.L/2,d.wide/2]],'#956b4e',.13);g.restore()
    }g.restore();
-   const archiveView={q,screen,foot,width:w,height:h,scale:s,reducedMotion:opt.reducedMotion};
+   const archiveView={q,screen,foot,width:w,height:h,scale:s,reducedMotion:opt.reducedMotion,photoStrength:opt.photoStrength};
    let stoneSample=false,twinInlay=false;
    if(opt.photosEnabled!==false)for(const {key,r,d,f} of nearest){
      const t=key===id?p:null,args={id:key,progress:t,focus:f,deck:d.inlay.map(pt=>screen(...pt)),widthPx:d.wide*s,photosEnabled:true};
@@ -209,12 +209,14 @@
        const {key,d}=entry;
        const geometry={banks:d.inlay.map(pt=>screen(...pt)),deckWidth:d.wide*s};
        archInlay=key==='H02'
-         ? window.eightRiverView?.drawHuxiangshiFace(g,{...geometry,q,screen,reducedMotion:opt.reducedMotion})
-         : window.eightRiverView?.drawSujunFace(g,{...geometry,distance:Math.hypot(q[0]-d.mx,q[1]-d.my)});
+         ? window.eightRiverView?.drawHuxiangshiFace(g,{...archiveView,...geometry})
+         : window.eightRiverView?.drawSujunFace(g,{...archiveView,...geometry,distance:Math.hypot(q[0]-d.mx,q[1]-d.my)});
      }
    }
-   const placeArchiveDate=opt.registerBridge && archInlay?.visible && archInlay.strength>.34
-     ? opt.registerBridge(archInlay,archiveView) : opt.drawArchive?.(g,archiveView);
+   let placeArchiveDate;
+   if(archInlay?.pending)opt.hideArchive?.();
+   else if(archInlay?.visible)placeArchiveDate=opt.registerBridge(archInlay,archiveView);
+   else placeArchiveDate=opt.drawArchive?.(g,archiveView);
    g.save();const vX=vector[0],vY=vector[1],S=Math.abs(vY)>Math.abs(vX),im=sprites[S?'south':'east'];
    const H=overview?(w<570?18:23):clamp(s*2.15,w<570?25:34,w<570?42:54),A=Math.sin(distance*3.2)*smooth(0,.035,p)*(1-smooth(.97,1,p));
    g.translate(...foot);g.fillStyle='rgba(42,58,51,.27)';g.beginPath();g.ellipse(1,1,H*.17,H*.047,-.16,0,Math.PI*2);g.fill();

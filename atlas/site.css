@@ -96,9 +96,12 @@ dialog header button{background:var(--ink);color:white;min-height:40px}
   position:absolute;z-index:1;border:0;border-radius:0;background:transparent;
   margin:0;padding:0;cursor:zoom-in;color:#354138;
 }
-#nearby-history .archive-date{position:absolute;left:50%;top:95%;transform:translate(-50%,-50%);white-space:nowrap;font:500 clamp(11px,.85vw,14px)/1.2 var(--serif);letter-spacing:.045em;color:#3c4b41;text-shadow:0 0 2px var(--paper),0 0 5px var(--paper),0 0 6px var(--paper)}
+#nearby-history .archive-date{
+  position:absolute;left:50%;top:95%;transform:translate(-50%,-50%);white-space:nowrap;
+  font:500 clamp(12px,.9vw,14px)/1.2 var(--serif);letter-spacing:.045em;color:#2c3a32;
+  text-shadow:1px 0 1px var(--paper),-1px 0 1px var(--paper),0 -1px 1px var(--paper),0 1px 1px var(--paper),0 0 5px var(--paper);
+}
 #map-links{z-index:2}
-#nearby-history[data-frame="huxiangshi-1980s"] .archive-date{text-shadow:1px 0 1px var(--paper),-1px 0 1px var(--paper),0 -1px 1px var(--paper),0 1px 1px var(--paper),0 0 6px var(--paper)}
 @media(max-width:600px){#mapbox:has(#nearby-history[data-frame="lujia-1950s"]:not([hidden]))>.compass{left:auto;right:12px}}
 #photo-record>summary{cursor:pointer;font:13px/1.6 var(--sans);color:var(--quiet)}
 #photo-record:not(.archival)>summary{display:none}

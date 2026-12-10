@@ -17,7 +17,27 @@
   let panel=null,displayedPanel=null;
   let overviewLayout='compare',compareFocus=null,comparison=null,pendingCompare=null;
   let applyingComparison=false;
-  const historical = window.eightNearbyHistory.create($('nearby-history'),window.eightHistoricalFrames || [],openPanel,render);
+  const renderLoadedPhoto=()=>{if(!playing)render();};
+  const historical = window.eightNearbyHistory.create($('nearby-history'),window.eightHistoricalFrames || [],openPanel,renderLoadedPhoto);
+  const readableStrength=.80, readingTime=2500, fadeTime=420;
+  let encounter=null, waitingFor=null, waitTime=0;
+  const ramp=t=>{t=clamp(t);return t*t*(3-2*t);};
+  function resetReading(){encounter=null;waitingFor=null;waitTime=0;}
+  function beginEncounter(photo,alreadyVisible=false){
+    encounter=photo?{id:photo.id,age:alreadyVisible?fadeTime:0,clearTime:0,stage:'walking',stageTime:0}:null;
+  }
+  function photoStrength(id,natural){
+    if(!encounter || encounter.id!==id)return playing && !motion.matches?0:natural;
+    const e=encounter;
+    if(e.stage==='fade')return e.fadeFrom*(1-ramp(e.stageTime/fadeTime));
+    if(e.stage==='leaving')return 0;
+    if(e.stage==='read'){
+      const rise=motion.matches?1:ramp(e.stageTime/fadeTime);
+      return e.readFrom+(1-e.readFrom)*rise;
+    }
+    if(e.stage==='resume')return 1-(1-natural)*ramp(e.stageTime/fadeTime);
+    return motion.matches?natural:natural*ramp(e.age/fadeTime);
+  }
   const comparing=()=>overview && overviewLayout==='compare';
   const active = () => stations[index];
   const route = () => tour ? {...routes[active().id], ...routes[active().id].tour} : routes[active().id];
@@ -99,10 +119,12 @@
   function fly() {flight = !motion.matches && view.camera ? {from:view.camera, at:performance.now()} : null;}
   function openStation(i, push=true, position=0) {
     if (!(i>=0 && i<stations.length)) return;
+    resetReading();
     stop();save();fly();panel=null;overview=false;index=i;p=position;phase='walk';tour=false;
     save(push);render();
   }
   function showOverview(push=true,layout='compare',focus=null) {
+    resetReading();
     stop();save();fly();panel=null;overview=true;reading='walk';overviewLayout=layout;compareFocus=focus;
     index=0;phase='walk';p=0;tour=false;
     pendingCompare=comparing()?{focus}:null;
@@ -117,7 +139,7 @@
     if(!overview&&active().id===id){if(panel)closePanel();return;}
     openStation(names.indexOf(id),true,position);focusHeading();
   }
-  function seek(value) {if (!loaded || !Number.isFinite(value)) return;stop();overview=false;p=clamp(value);save();render();}
+  function seek(value) {if (!loaded || !Number.isFinite(value)) return;stop();resetReading();overview=false;p=clamp(value);save();render();}
   function text(id, value) {if ($(id).textContent!==value) $(id).textContent=value;}
   function tag(type,content,className) {const node=document.createElement(type);if (content)node.textContent=content;if(className)node.className=className;return node;}
   function link(label,url) {const node=tag('a',label);node.href=url;node.target='_blank';node.rel='noopener';return node;}
@@ -399,9 +421,9 @@
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
     ctx.setTransform(W/w,0,0,H/h,0,0);
     const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),camera=cameraFor(frameJunction(mapView(q,w,h),junction,w,h)),r=route();
-    if(flight || overview)historical.hide();
-    const showArchive=!flight && !overview;
-    view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked,drawArchive:showArchive?historical.draw:null,registerBridge:showArchive?historical.registerBridge:null,reducedMotion:motion.matches});
+    const showArchive=!flight && !overview && $('expose').checked;
+    if(!showArchive)historical.hide();
+    view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked,drawArchive:showArchive?historical.draw:null,registerBridge:showArchive?historical.registerBridge:null,hideArchive:historical.hide,reducedMotion:motion.matches,photoStrength});
     mapLinks.update(view,{currentId:active().id,hidden:overview||!!flight});
     const nearbyButton=$('nearby-history');
     const sceneNote=nearbyButton.hidden?null:historical.lookup('archive-'+nearbyButton.dataset.frame)?.walkNote;
@@ -453,17 +475,61 @@
     }
     syncPanels();
   }
+  function advance(elapsed){
+    if(p<1){
+      const duration=phase==='link'?Math.max(3600,Math.min(9400,length(currentLine())*80)):(index===1?14500:11000);
+      // Small geographic steps near a photograph also cover the short turn at the double bridge.
+      p=clamp(p+(encounter?Math.min(elapsed*.78,48):elapsed)/duration);
+    }else if(index===7||!$('chain').checked)stop();
+    else if(phase==='walk' && connector()){phase='link';p=0;}
+    else {index++;phase='walk';p=0;tour=true;}
+  }
+  function waitForImage(elapsed){
+    const q=view.worldFoot,loading=q && !flight && $('expose').checked && (historical.loadingAt(q)||window.eightRiverView.loadingAt(q));
+    if(loading!==waitingFor){waitingFor=loading;waitTime=0;}
+    if(!loading)return false;
+    waitTime+=elapsed;
+    return waitTime<5000;
+  }
+  function step(elapsed){
+    const before=historical.exposure();
+    if(before?.id!==encounter?.id){beginEncounter(before);elapsed=0;}
+    const e=encounter;
+    if(e){
+      e.age+=elapsed;e.stageTime+=elapsed;
+      if(before.strength>=readableStrength)e.clearTime+=elapsed;
+      if(e.stage==='read' && e.clearTime>=readingTime){
+        e.stage=e.exiting?'fade':motion.matches?'walking':'resume';e.stageTime=0;e.fadeFrom=before.strength;
+      }
+      if(e.stage==='resume' && e.stageTime>=fadeTime)e.stage='walking';
+      if(e.stage==='fade' && (motion.matches || e.stageTime>=fadeTime))e.stage='leaving';
+      if(e.stage==='read'||e.stage==='fade'){render();return;}
+    }
+    if(!before && waitForImage(elapsed))return;
+    const previous={index,p,phase,tour};
+    advance(elapsed);render();
+    const next=historical.exposure(), changed=next?.id!==before?.id;
+    if(e && playing && e.stage!=='leaving'){
+      const leavingClear=before.strength>=readableStrength && next?.strength<readableStrength;
+      const needsReading=e.clearTime<readingTime && (changed || leavingClear);
+      const needsFade=changed && !motion.matches && before.strength>.10;
+      if(needsReading || needsFade){
+        // The trial pose and the restoration happen within the same paint. Keep the
+        // walker and map at their last real position while this photograph is read.
+        ({index,p,phase,tour}=previous);
+        e.stage=needsReading?'read':'fade';e.exiting=changed;e.stageTime=0;
+        e.readFrom=before.strength;e.fadeFrom=before.strength;
+        render();return;
+      }
+    }
+    if(changed)beginEncounter(next);
+    if(index!==previous.index)save(true);
+    if(lastHashStep!==Math.floor(p*10)){lastHashStep=Math.floor(p*10);save();}
+  }
   function tick(now) {
     if(!playing)return;
-    const duration=phase==='link'?Math.max(3600,Math.min(9400,length(currentLine())*80)):(index===1?14500:11000);
-    if(last)p=clamp(p+Math.min(now-last,250)/duration);last=now;
-    if (p>=1) {
-      if(index===7||!$('chain').checked){stop();p=1;}
-      else if(phase==='walk' && connector()){phase='link';p=0;}
-      else {save();index++;phase='walk';p=0;tour=true;save(true);}
-    }
-    render();
-    if(lastHashStep!==Math.floor(p*10)){lastHashStep=Math.floor(p*10);save();}
+    const elapsed=last?Math.min(now-last,250):0;last=now;
+    step(elapsed);
     if(playing)frame=requestAnimationFrame(tick);
   }
   function play() {
@@ -472,6 +538,8 @@
     if(overview)openStation(0);
     else if(p>=1&&!$('chain').checked)seek(0);
     else if(index===7&&p>=1)openStation(0);
+    const shown=historical.exposure();
+    if(shown?.id!==encounter?.id)beginEncounter(shown,true);
     playing=true;last=0;render();frame=requestAnimationFrame(tick);
   }
   const mapLinks=window.eightMapLinks.create($('map-links'),chooseStation);
@@ -499,7 +567,7 @@
   });
   $('progress').oninput=()=>seek(Number($('progress').value)/1000);
   $('on-bridge').onclick=()=>{phase='walk';seek(bridgeFraction());};
-  $('expose').onchange=render;$('chain').onchange=render;
+  $('expose').onchange=()=>{resetReading();render();};$('chain').onchange=render;
   $('arch-original').onclick=()=>inspectPhoto('arch');
   $('nearby-history').onfocus=()=>{if(playing){stop();save();render();}};
   $('plate-expand').onclick=()=>openPanel($('station-plate').dataset.picture);
@@ -512,7 +580,7 @@
     const entry=event.target.closest('a');
     if(!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
-    stop();save();flight=null;$('chain').checked=true;
+    stop();resetReading();save();flight=null;$('chain').checked=true;
     const url=new URL(location.href);url.hash=entry.hash;url.searchParams.delete('layout');url.searchParams.delete('focus');
     history.pushState({atlasDepth:visitDepth()+1,atlasOverlay:false},'',url);readHash();render();
     $('play').focus({preventScroll:true});
@@ -525,12 +593,12 @@
   for(const [button,mode] of [['read-walk','walk'],['read-history','history']]){
     $(button).onclick=()=>{if(reading===mode)return;stop();save();reading=mode;save(true);render();};
   }
-  function restoreLocation(){stop();flight=null;readHash();render();}
+  function restoreLocation(){stop();resetReading();flight=null;readHash();render();}
   window.addEventListener('hashchange',restoreLocation);
   window.addEventListener('popstate',restoreLocation);
   window.addEventListener('pagehide',()=>{if(loaded&&comparing())save();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden && playing){stop();save();render();}});
   new ResizeObserver(render).observe(canvas);
-  const ready=(async()=>{readHash();setupStations();await window.eightScenes.ready;loaded=true;$('play').disabled=false;render();window.eightRiverView.ready.then(render);return true;})().catch(error=>{text('notice','步行地图载入失败，请刷新页面。');console.error(error);return false;});
+  const ready=(async()=>{readHash();setupStations();await window.eightScenes.ready;loaded=true;$('play').disabled=false;render();window.eightRiverView.ready.then(renderLoadedPhoto);return true;})().catch(error=>{text('notice','步行地图载入失败，请刷新页面。');console.error(error);return false;});
   window.eightWalk={ready,seek,state:()=>({id:active().id,p,phase,playing,loaded,overview,tour,view,hash:location.hash})};
 })();

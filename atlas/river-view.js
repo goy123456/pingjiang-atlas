@@ -57,12 +57,14 @@
     prepared=true;
     return true;
   }
+  const bridgeLoading=new Set();
+  if(huxiangshi)bridgeLoading.add(huxiangshi.id);
   const huxiangshiReady = new Promise(resolve=>{
     if(!huxiangshi){resolve(false);return;}
     image.onload=()=>resolve(prepare());
     image.onerror=()=>resolve(false);
     image.src=huxiangshi.src;
-  });
+  }).finally(()=>bridgeLoading.delete(huxiangshi?.id));
 
   function aperture(strength) {
     // Reuse the masked photo while the walker is paused or the opening is full.
@@ -81,8 +83,8 @@
     g.fillStyle=mask;g.fillRect(-6,-12,12,24);
     g.restore();
   }
-  function drawHuxiangshiFace(ctx,{q,screen,banks,deckWidth,reducedMotion}) {
-    if(!prepared)return null;
+  function drawHuxiangshiFace(ctx,{q,screen,banks,deckWidth,reducedMotion,photoStrength}) {
+    if(!huxiangshi)return null;
     const distance=Math.hypot(q[0]-huxiangshi.xy[0],q[1]-huxiangshi.xy[1]);
     if(distance>=huxiangshi.radius)return null;
     // At the shared landing the boat belongs to the nearer waterway.
@@ -90,11 +92,13 @@
       const boatDistance=Math.hypot(q[0]-adjacentBoat.xy[0],q[1]-adjacentBoat.xy[1]);
       if(boatDistance<Math.min(distance,adjacentBoat.radius))return null;
     }
-    const opacity=reducedMotion?Number(distance<8):ease((huxiangshi.radius-distance)/7);
-    if(opacity<.006)return null;
+    const natural=reducedMotion?Number(distance<8):ease((huxiangshi.radius-distance)/7);
+    if(natural<.025)return null;
     const [a,b]=banks;
     const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
     if(length<7 || dx<=0)return null;
+    if(!prepared)return bridgeLoading.has(huxiangshi.id)?{pending:true}:null;
+    const opacity=photoStrength?photoStrength(huxiangshi.id,natural):natural;
     const deckPx=deckWidth;
     const nx=-dy/length,ny=dx/length;
     const ox=a[0]+nx*deckPx/2, oy=a[1]+ny*deckPx/2;
@@ -130,6 +134,7 @@
     return t*t*(3-2*t);
   }
   const sujunFrame = window.eightHistoricalFrames?.find(frame => frame.registeredBridge === 'H07');
+  if(sujunFrame)bridgeLoading.add(sujunFrame.id);
   let sujunFace;
   const sujunReady = new Promise(resolve => {
     if (!sujunFrame?.thumb) { resolve(false); return; }
@@ -137,16 +142,18 @@
     image.onload = () => { sujunFace = image; resolve(true); };
     image.onerror = () => resolve(false);
     image.src = new URL(sujunFrame.thumb, document.baseURI).href;
-  });
+  }).finally(()=>bridgeLoading.delete(sujunFrame?.id));
 
-  function drawSujunFace(g, {banks, deckWidth, distance}) {
-    if (!sujunFace) return null;
+  function drawSujunFace(g, {banks, deckWidth, distance,reducedMotion,photoStrength}) {
+    if (!sujunFrame) return null;
     const radius = sujunFrame.radius ?? 8;
-    const strength = 1 - smooth(radius * .30, radius, distance);
-    if (strength < .025) return null;
+    const natural=reducedMotion?Number(distance<radius*.7):1-smooth(radius*.30,radius,distance);
+    if (natural < .025) return null;
     const [west,east] = banks;
     const dx=east[0]-west[0], dy=east[1]-west[1], span=Math.hypot(dx,dy);
     if (span < 10) return null;
+    if(!sujunFace)return bridgeLoading.has(sujunFrame.id)?{pending:true}:null;
+    const strength=photoStrength?photoStrength(sujunFrame.id,natural):natural;
     // The cutout is the 567 × 307 crop at (140,195) in song songroov's
     // 960 × 540 photograph. Its inner arch meets the water at (64,250) and
     // (425,262); its crown is (238,108). Keep the source handedness.
@@ -180,5 +187,11 @@
       bounds:[Math.min(...xx),Math.min(...yy),Math.max(...xx),Math.max(...yy)]};
   }
   const ready=Promise.all([huxiangshiReady,sujunReady]).then(results=>results.some(Boolean));
-  window.eightRiverView = Object.freeze({ready,drawHuxiangshiFace,drawSujunFace});
+  function loadingAt(q){
+    for(const frame of [huxiangshi,sujunFrame]){
+      if(frame && bridgeLoading.has(frame.id) && Math.hypot(q[0]-frame.xy[0],q[1]-frame.xy[1])<frame.radius*.45)return frame.id;
+    }
+    return null;
+  }
+  window.eightRiverView = Object.freeze({ready,drawHuxiangshiFace,drawSujunFace,loadingAt});
 })();

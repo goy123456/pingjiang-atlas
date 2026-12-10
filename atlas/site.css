@@ -93,19 +93,14 @@ dialog header button{background:var(--ink);color:white;min-height:40px}
   .plate-actions a,.plate-actions button{min-height:30px}
 }
 #nearby-history{
-  position:absolute;z-index:2;bottom:19px;left:10px;
-  width:clamp(108px,30%,190px);padding:4px 4px 6px;
-  background:#fbf8ee;border:1px solid #918c7a;border-radius:2px;
-  box-shadow:0 2px 6px #241e1833;text-align:left;cursor:zoom-in;
+  position:absolute;z-index:1;border:0;border-radius:0;background:transparent;
+  margin:0;padding:0;cursor:zoom-in;color:#354138;
 }
-#nearby-history.on-right{left:auto;right:10px}
-#nearby-history img{display:block;width:100%;aspect-ratio:1.85;object-fit:contain;background:#e9e5d8}
-#nearby-history.portrait-preview{width:clamp(102px,26%,147px)}
-#nearby-history.portrait-preview img{aspect-ratio:1.12}
-#nearby-history::after{content:"放大";position:absolute;top:5px;right:5px;background:#242721d9;color:#faf8ef;padding:1px 4px;font:10px/1.4 var(--sans)}
-#nearby-history .archive-date,#nearby-history strong{display:block;margin:3px 3px 0}
-#nearby-history .archive-date{font:11px/1.25 var(--sans);color:#69533e}
-#nearby-history strong{font:600 clamp(13px,1vw,16px)/1.3 var(--serif);color:var(--ink)}
+#nearby-history .archive-date{position:absolute;left:50%;top:95%;transform:translate(-50%,-50%);white-space:nowrap;font:500 clamp(11px,.85vw,14px)/1.2 var(--serif);letter-spacing:.045em;color:#3c4b41;text-shadow:0 0 2px var(--paper),0 0 5px var(--paper),0 0 6px var(--paper)}
+#map-links{z-index:2}
+#nearby-history[data-frame="huxiangshi-2012"] .archive-date{text-shadow:1px 0 1px var(--paper),-1px 0 1px var(--paper),0 -1px 1px var(--paper),0 1px 1px var(--paper),0 0 6px var(--paper)}
+#photo-record>summary{cursor:pointer;font:13px/1.6 var(--sans);color:var(--quiet)}
+#photo-record:not(.archival)>summary{display:none}
 #archive-choices{align-items:center}#archive-count{font-size:13px;color:var(--quiet)}
 #archive-sources{display:flex;flex-wrap:wrap;gap:3px 18px}
 #archive-sources a{display:inline-flex;min-height:32px;align-items:center}

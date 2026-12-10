@@ -1,57 +1,145 @@
 (() => {
   'use strict';
 
-  function create(button, frames, onOpen, onResize) {
-    const all = new Map(frames.map(frame => ['archive-'+frame.id, frame]));
-    const image = button.querySelector('img');
-    let shown = null;
-    image.addEventListener('error',() => { image.hidden = true; });
-    image.addEventListener('load',() => {
-      button.classList.toggle('portrait-preview',image.naturalHeight>image.naturalWidth);
-      onResize();
-    });
+  const clamp = (v,lo,hi) => Math.max(lo, Math.min(v,hi));
+  function smooth(t) { t=clamp(t,0,1); return t*t*(3-2*t); }
 
-    function nearby(xy) {
-      if (!xy) return [];
-      return frames.map(frame => {
-        const distance = Math.hypot(xy[0]-frame.xy[0], xy[1]-frame.xy[1]);
-        return {frame, distance, radius:frame.radius ?? 12};
-      }).filter(hit => hit.distance < hit.radius).sort((a,b) => a.distance-b.distance);
+  // The glass-free edge of the old double-bridge study: keep the photograph
+  // upright, feather the paper edges, then develop it outward from the bank.
+  function prepare(image,frame) {
+    const [x,y,w,h]=frame.crop || [0,0,1,1];
+    const sw=image.naturalWidth*w, sh=image.naturalHeight*h;
+    const ratio=Math.min(1,760/Math.max(sw,sh));
+    const plate=document.createElement('canvas');
+    plate.width=Math.max(1,Math.round(sw*ratio));
+    plate.height=Math.max(1,Math.round(sh*ratio));
+    const ctx=plate.getContext('2d');
+    ctx.drawImage(image,x*image.naturalWidth,y*image.naturalHeight,sw,sh,0,0,plate.width,plate.height);
+    if(frame.skyline){
+      // Remove the empty sky along the photographed roofline of 水都苏州.
+      ctx.save();ctx.globalCompositeOperation='destination-out';
+      ctx.filter='blur('+Math.max(1,plate.height*.013)+'px)';
+      ctx.beginPath();ctx.moveTo(-8,-8);
+      for(const [u,v] of frame.skyline)ctx.lineTo(u*plate.width,v*plate.height);
+      ctx.lineTo(plate.width+8,-8);ctx.closePath();ctx.fill();ctx.restore();
     }
-
-    function show(view, width, height, reducedMotion) {
-      const hit = view && !view.overview && nearby(view.worldFoot)[0];
-      if (!hit) { button.hidden = true; return; }
-      const t = Math.min(1,(1-hit.distance/hit.radius)/.65);
-      const opacity = reducedMotion ? Number(t >= .36) : t*t*(3-2*t);
-      button.hidden = opacity < .015;
-      if (button.hidden) return;
-      const frame = hit.frame;
-      if (shown !== frame) {
-        shown = frame;
-        image.hidden = false;
-        image.src = frame.thumb || frame.src;
-        button.querySelector('.archive-date').textContent = '旧影 · '+frame.date;
-        button.querySelector('strong').textContent = frame.title;
-        button.setAttribute('aria-label','放大旧影，'+frame.date+'，'+frame.title);
-        button.dataset.frame = frame.id;
-      }
-      const alpha = String(Math.round(opacity*100)/100);
-      if (button.style.opacity !== alpha) button.style.opacity = alpha;
-      button.disabled = opacity < .3;
-      // Leave the walker and the bridge-name targets accessible at a tight turn.
-      const cardWidth = button.offsetWidth, cardHeight = button.offsetHeight;
-      const left = 10, right = left+cardWidth+5, top = height-cardHeight-24;
-      const coversWalker = view.foot[0] < right+15 && view.foot[1] > top-5;
-      const coversName = x => view.bridgeTargets.some(({box}) =>
-        box && box[0]<x+cardWidth+5 && box[2]>x-5 && box[3]>top);
-      const useRight = coversWalker || (coversName(left) && !coversName(width-cardWidth-left) &&
-        !(view.foot[0]>width-right-15 && view.foot[1]>top-5));
-      button.classList.toggle('on-right',useRight);
+    ctx.scale(plate.width,plate.height);
+    ctx.globalCompositeOperation='destination-in';
+    const edge=ctx.createRadialGradient(.5,.48,.28,.5,.48,.63);
+    for(const [at,alpha] of [[0,1],[.42,.99],[.7,.72],[1,0]])edge.addColorStop(at,'rgba(0,0,0,'+alpha+')');
+    ctx.fillStyle=edge;ctx.fillRect(0,0,1,1);
+    for(const edge of [ctx.createLinearGradient(0,0,1,0),ctx.createLinearGradient(0,0,0,1)]){
+      for(const [at,alpha] of [[0,0],[.055,.28],[.17,1],[.80,1],[.94,.38],[1,0]])edge.addColorStop(at,'rgba(0,0,0,'+alpha+')');
+      ctx.fillStyle=edge;ctx.fillRect(0,0,1,1);
     }
-
-    button.onclick = () => { if (shown) onOpen('archive-'+shown.id); };
-    return {show,nearby,lookup:key => all.get(key)};
+    return plate;
   }
-  window.eightNearbyHistory = {create};
+
+  function create(button,frames,onOpen,onLoad) {
+    const all=new Map(frames.map(frame=>['archive-'+frame.id,frame]));
+    const plates=new Map(), date=button.querySelector('.archive-date');
+    const developed=document.createElement('canvas');
+    const bridgePhoto={...window.eightWalkPictures.scenes.H02,id:'huxiangshi-2012',date:'2012 年',title:'胡厢使桥',caption:'Kevin A. McGill 摄于 2012 年 1 月 4 日。地图按两侧拱脚和拱顶的位置绘制照片局部，放大可看原幅。',relatedSource:'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg',relatedLabel:'看八十年代的胡厢使桥 ↗'};
+    all.set('archive-'+bridgePhoto.id,bridgePhoto);
+    let current=null, bounds=null;
+    function fetchPlate(frame) {
+      if(plates.has(frame))return plates.get(frame);
+      const image=new Image();
+      plates.set(frame,null);
+      image.onload=()=>{plates.set(frame,prepare(image,frame));onLoad();};
+      image.src=frame.thumb || frame.src;
+      return null;
+    }
+    function nearby(xy) {
+      if(!xy)return [];
+      return frames.map(frame=>{
+        const distance=Math.hypot(xy[0]-frame.xy[0],xy[1]-frame.xy[1]);
+        return {frame,distance,radius:frame.radius ?? 12};
+      }).filter(hit=>hit.distance<hit.radius).sort((a,b)=>a.distance-b.distance);
+    }
+    function hide() {button.hidden=true;current=null;bounds=null;}
+    function placeDate(occupied) {
+      if(!bounds)return;
+      const {x,y,w,h}=bounds,half=Math.min(w/2,Math.max(24,current.date.length*4.6));
+      const locations=[[w/2,h+6],[half+2,h+6],[w-half-2,h+6],[w/2,8],[half+2,8],[w-half-2,8]];
+      for(const [dx,dy] of locations){
+        const cx=x+dx,cy=y+dy;
+        if(occupied.some(([l,t,r,b])=>cx+half>l && cx-half<r && cy+8>t && cy-8<b))continue;
+        date.style.left=dx+'px';date.style.top=dy+'px';return;
+      }
+      date.style.left=w/2+'px';date.style.top='8px';
+    }
+    function positionButton(frame,x,y,w,h,strength) {
+      if(current!==frame){
+        current=frame;
+        button.setAttribute('aria-label','放大照片，'+frame.date+'，'+frame.title);
+        button.dataset.frame=frame.id;date.textContent=frame.date;
+      }
+      button.hidden=false;button.disabled=strength<.28;
+      button.style.left=x+'px';button.style.top=y+'px';
+      button.style.width=w+'px';button.style.height=(h+13)+'px';
+      date.style.opacity=String(smooth((strength-.3)/.5));
+      bounds={x,y,w,h};
+      return placeDate;
+    }
+    function registerBridge(photo,{width,height}){
+      const [x,y]=photo.targets.crown;
+      const w=Math.min(Math.max(64,photo.span*2.05),width-12);
+      const h=Math.min(Math.max(40,photo.span*1.03),height*.34);
+      return positionButton(bridgePhoto,clamp(x-w/2,5,width-w-5),clamp(y+6,8,height-h-26),w,h,photo.strength);
+    }
+    function draw(g,{q,screen,foot,width,height,reducedMotion}) {
+      const hit=nearby(q)[0];
+      if(!hit){hide();return;}
+      const {frame,radius,distance}=hit;
+      const t=smooth((1-distance/radius)/.72);
+      const strength=reducedMotion?Number(t>=.36):t;
+      const plate=fetchPlate(frame);
+      if(!plate || strength<.025){hide();return;}
+      const [anchorX,ay]=screen(...frame.xy);
+      const ax=clamp(anchorX,5,width-5);
+      const aspect=plate.width/plate.height;
+      const small=width<550, gap=small?16:20;
+      const preferred=frame.side || -1;
+      const available=preferred<0?ax:width-ax;
+      const side=available<Math.min(85,width*.22) ? -preferred : preferred;
+      const space=side<0?ax:width-ax;
+      // Keep the city-wide view at the departure point, off the bridge deck.
+      const opening=frame.placement==='departure';
+      const above=foot[1]-72,below=height-foot[1]-44;
+      const limit=opening?Math.min(width-12,Math.max(above,below)*aspect):space-gap-3;
+      const w=Math.min(width*(small ? .50 : .38),340,height*.52*aspect,limit);
+      if(w<38){hide();return;}
+      const h=w/aspect;
+      const x=opening?clamp(ax-w*.55,6,width-w-6):side<0?ax-gap-w:ax+gap;
+      let y=clamp(ay-h*.95-6,8,height-h-27);
+      if(opening)y=below>=above?clamp(ay+18,foot[1]+13,height-h-22):clamp(ay-h-69,5,foot[1]-h-66);
+      // The sheet stays tied to its bank. If a walker enters that bank, leave
+      // the walker's head and feet clear of the touch target.
+      if(!opening && foot[0]>x-14 && foot[0]<x+w+14 && foot[1]>y-8 && foot[1]-50<y+h+16){
+        const upper=foot[1]-52-h-14;
+        y=upper>=5?upper:clamp(foot[1]+10,5,height-h-24);
+      }
+      let bitmap=plate;
+      if(strength<.99 && !reducedMotion){
+        const dw=Math.max(1,Math.ceil(w)),dh=Math.max(1,Math.ceil(h));
+        if(developed.width!==dw)developed.width=dw;
+        if(developed.height!==dh)developed.height=dh;
+        const dc=developed.getContext('2d');
+        dc.globalCompositeOperation='source-over';dc.clearRect(0,0,dw,dh);
+        dc.drawImage(plate,0,0,dw,dh);
+        const ox=side<0?dw*.87:dw*.13,oy=dh*.72;
+        const reach=Math.hypot(dw,dh),outer=reach*(strength*1.12+.07);
+        const ink=dc.createRadialGradient(ox,oy,Math.max(0,outer-reach*.33),ox,oy,outer);
+        ink.addColorStop(0,'#000');ink.addColorStop(1,'transparent');
+        dc.globalCompositeOperation='destination-in';dc.fillStyle=ink;dc.fillRect(0,0,dw,dh);
+        bitmap=developed;
+      }
+      g.save();g.globalAlpha*=Math.min(1,strength*2.2);g.drawImage(bitmap,x,y,w,h);g.restore();
+      return positionButton(frame,x,y,w,h,strength);
+    }
+    button.onclick=()=>{if(current)onOpen('archive-'+current.id);};
+    return {draw,registerBridge,hide,nearby,lookup:key=>all.get(key)};
+  }
+  window.eightNearbyHistory={create};
 })();

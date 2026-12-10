@@ -136,7 +136,11 @@
     $('dialog-image').hidden=false;
     $('dialog-image').onerror=archive?()=>{$('archive-load-error').hidden=false;$('dialog-image').hidden=true;}:null;
     $('dialog-image').src=pic.src || 'media/'+pic.file;$('dialog-image').alt=pic.title;
-    text('dialog-title',archive?pic.title+' · '+pic.date:pic.title);
+    const dateOnly=Boolean(archive);
+    text('dialog-title',archive?pic.date:pic.title);
+    const record=$('photo-record');
+    record.open=!dateOnly;
+    record.classList.toggle('archival',dateOnly);
     let caption=pic.caption || pic.description;
     if(archive)caption=[pic.caption,pic.credit].filter(Boolean).join(' ');
     else if(stationPicture && pic.author)caption=pic.description+' '+pic.author+' 摄于 '+pic.date+'。原照等比缩放并转为 WebP。';
@@ -157,7 +161,7 @@
     sources.hidden=!sources.childElementCount;
     $('station-choices').hidden=!stationPicture;
     $('station-choices').querySelector('[data-photo="scene"]').hidden=!pictures.scenes[st.id];
-    document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture||Boolean(archive);
+    document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture||dateOnly;
     const closeFrames=archive?historical.nearby(view.worldFoot):[];
     const pos=closeFrames.findIndex(hit=>hit.frame===archive);
     $('archive-choices').hidden=pos<0 || closeFrames.length<2;
@@ -375,9 +379,10 @@
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
     ctx.setTransform(W/w,0,0,H/h,0,0);
     const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),camera=cameraFor(frameJunction(mapView(q,w,h),junction,w,h)),r=route();
-    view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked});
+    if(flight || overview)historical.hide();
+    const showArchive=!flight && !overview;
+    view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked,drawArchive:showArchive?historical.draw:null,registerBridge:showArchive?historical.registerBridge:null,reducedMotion:motion.matches});
     mapLinks.update(view,{currentId:active().id,hidden:overview||!!flight});
-    historical.show(flight?null:view,w,h,motion.matches);
     const caption=junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
     $('walk-caption').hidden=overview;
     setLinkedText('walk-caption',caption);
@@ -396,7 +401,7 @@
   }
   function drawComparison() {
     view={overview:true,comparison:true};
-    historical.show(null);
+    historical.hide();
     $('walk-caption').hidden=true;
     if(comparison && !pendingCompare)return;
     applyingComparison=true;

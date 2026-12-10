@@ -41,7 +41,7 @@
           <div id="map-links" role="group" aria-label="近景地图选桥" hidden></div>
           <div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div>
           <button id="nearby-history" type="button" aria-haspopup="dialog" aria-controls="photo-dialog" hidden>
-            <img alt=""><span class="archive-date"></span><strong></strong>
+            <span class="archive-date" aria-hidden="true"></span>
           </button>
         </div>
         <p id="walk-caption" hidden></p>
@@ -91,8 +91,10 @@
     <div class="dialog-choices" role="group" aria-label="切换照片"><button data-photo="river" type="button">沿河远眺</button><button data-photo="arch" type="button">2012 年桥拱</button></div>
     <div class="dialog-choices" id="station-choices" role="group" aria-label="切换本站图像" hidden><button data-photo="scene" type="button">沿途实拍</button><button data-photo="scroll" type="button">宋图局部</button></div>
     <div class="dialog-choices" id="archive-choices" role="group" aria-label="附近的旧影" hidden><span id="archive-count"></span><button type="button" id="archive-next">下一张旧影 →</button></div>
-    <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>
-    <p id="archive-sources" hidden></p>
+    <details id="photo-record"><summary>照片出处</summary>
+      <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>
+      <p id="archive-sources" hidden></p>
+    </details>
   </dialog>
   <dialog id="bird-dialog" aria-labelledby="bird-title">
     <header><h2 id="bird-title">双桥鸟瞰图</h2><button id="close-bird" type="button">← 返回地图</button></header>

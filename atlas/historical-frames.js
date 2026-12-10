@@ -1,7 +1,27 @@
 // Coordinates use the walk map's local projection, shared with geometry.js.
 window.eightHistoricalFrames = [
   {
+    id: 'water-city-1927',
+    xy: [357.1,375.66],
+    placement: 'departure',
+    side: 1,
+    radius: 9,
+    title: '水都苏州',
+    date: '1927 年刊',
+    src: 'media/archive-water-city-1927.webp',
+    crop: [0,.08,1,.74],
+    skyline: [[0,-.05],[.18,-.05],[.23,.035],[.39,.065],[.45,.24],[.56,.24],[.57,.22],[.71,.24],[.73,.09],[.81,-.015],[1,-.05]],
+    caption: '路线开场的这张苏州河街旧照里，小船泊在石阶旁，沿河人家之间架着一座石拱桥。原刊未记桥名和河段。',
+    credit: '樱井一郎摄，《亚东印画辑》第 34 回，1927 年 5 月刊。地图取原照局部，点开放大可看原幅。',
+    source: 'https://app.toyobunko-lab.jp/s/main/document/22ee8de9-ce31-71b3-7c2b-3220916c04b4',
+    relatedSource: 'https://art-museum.city.nagoya.jp/data/h29_nenpo.pdf#page=21',
+    relatedLabel: '名古屋市美术馆作品目录 ↗',
+    licence: '公共领域',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/File:亜東印画輯_02_168_%22水都蘇州（南支）%22.jpg#Licensing'
+  },
+  {
     id: 'suzhou-1945',
+    side: -1,
     xy: [374.39, 372.01],
     radius: 13,
     title: '从空中看苏州古城',
@@ -15,6 +35,8 @@ window.eightHistoricalFrames = [
   },
   {
     id: 'tang-1935',
+    side: 1,
+    crop: [.12,.20,.54,.41],
     xy: [405.13, 498.19],
     radius: 11,
     title: '胡厢使巷里的电影人唐纳',
@@ -31,6 +53,8 @@ window.eightHistoricalFrames = [
   },
   {
     id: 'sai-1918',
+    side: -1,
+    crop: [.025,0,.95,.76],
     xy: [413.5, 598.5],
     radius: 11,
     title: '曾住在洪宅的赛金花',
@@ -47,6 +71,8 @@ window.eightHistoricalFrames = [
   },
   {
     id: 'gu-1924',
+    side: -1,
+    crop: [.03,.015,.94,.81],
     xy: [429, 668.25],
     radius: 12,
     title: '悬桥巷里走出的顾颉刚',
@@ -63,6 +89,7 @@ window.eightHistoricalFrames = [
   },
   {
     id: 'water-gate',
+    side: -1,
     xy: [463.7, 838.7],
     radius: 13,
     title: '撑篙过苏州水门',

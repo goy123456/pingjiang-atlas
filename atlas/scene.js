@@ -202,29 +202,15 @@
        if(!layer)continue;g.save();try{const on=!!layer(g,args);if(isTwin)twinInlay||=on;else stoneSample||=on}finally{g.restore()}
      }
    }
-   const selectedDeck=deckInfo(id,station);
    let archInlay;
-   g.save();
-   try {
-     // Grade only the photographic masonry already masked in the map layer.
-     // The dialog loads the full-colour photograph directly.
-     if(id==='H02'&&!overview&&opt.photosEnabled!==false){
-       g.filter='sepia(22%) saturate(92%) brightness(111%)';
-     }
-     archInlay=window.eightRiverView?.drawBridgeFace(g,{
-     id,p,phase:opt.phase,overview,enabled:opt.photosEnabled!==false,
-       banks:selectedDeck.inlay.map(pt=>screen(...pt)),deckWidth:selectedDeck.wide*s
-     });
-   } finally {g.restore();}
    if (!overview && opt.photosEnabled!==false && opt.registerBridge) {
-     const entry=nearest.find(item=>item.key==='H07');
-     if (entry) {
-       const d=entry.d;
-       const face=window.eightRiverView?.drawSujunFace(g,{
-         banks:d.inlay.map(pt=>screen(...pt)),deckWidth:d.wide*s,
-         distance:Math.hypot(q[0]-d.mx,q[1]-d.my)
-       });
-       if(face)archInlay=face;
+     const entry=nearest.find(({key})=>key==='H02' || key==='H07');
+     if(entry){
+       const {key,d}=entry;
+       const geometry={banks:d.inlay.map(pt=>screen(...pt)),deckWidth:d.wide*s};
+       archInlay=key==='H02'
+         ? window.eightRiverView?.drawHuxiangshiFace(g,{...geometry,q,screen,reducedMotion:opt.reducedMotion})
+         : window.eightRiverView?.drawSujunFace(g,{...geometry,distance:Math.hypot(q[0]-d.mx,q[1]-d.my)});
      }
    }
    const placeArchiveDate=opt.registerBridge && archInlay?.visible && archInlay.strength>.34

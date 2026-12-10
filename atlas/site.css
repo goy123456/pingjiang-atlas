@@ -54,7 +54,7 @@ dialog{padding:15px 18px 10px;background:var(--paper);color:var(--ink);border:1p
 #map-links button:focus-visible{outline:2px solid var(--rust);outline-offset:1px}
 .skip:focus{z-index:8}
 @media(hover:hover){#map-links .map-bridge-hit:not([aria-disabled=true]):hover{outline:1px solid var(--rust);background:#faf6e51c}}
-#map-links button[aria-disabled=true],#map-links button[aria-disabled=true]+.map-deck-hit{cursor:default}
+#map-links button[aria-disabled=true],#map-links button[aria-disabled=true]+.map-deck-hit{pointer-events:none}
 #mapbox>.compass,#mapbox>#pins{z-index:3}
 #bird-dialog{width:min(980px,95vw);overscroll-behavior:contain}
 #bird-dialog header,#photo-dialog header{position:sticky;top:-15px;background:var(--paper);z-index:2;padding:5px 0}
@@ -98,7 +98,8 @@ dialog header button{background:var(--ink);color:white;min-height:40px}
 }
 #nearby-history .archive-date{position:absolute;left:50%;top:95%;transform:translate(-50%,-50%);white-space:nowrap;font:500 clamp(11px,.85vw,14px)/1.2 var(--serif);letter-spacing:.045em;color:#3c4b41;text-shadow:0 0 2px var(--paper),0 0 5px var(--paper),0 0 6px var(--paper)}
 #map-links{z-index:2}
-#nearby-history[data-frame="huxiangshi-2012"] .archive-date{text-shadow:1px 0 1px var(--paper),-1px 0 1px var(--paper),0 -1px 1px var(--paper),0 1px 1px var(--paper),0 0 6px var(--paper)}
+#nearby-history[data-frame="huxiangshi-1980s"] .archive-date{text-shadow:1px 0 1px var(--paper),-1px 0 1px var(--paper),0 -1px 1px var(--paper),0 1px 1px var(--paper),0 0 6px var(--paper)}
+@media(max-width:600px){#mapbox:has(#nearby-history[data-frame="lujia-1950s"]:not([hidden]))>.compass{left:auto;right:12px}}
 #photo-record>summary{cursor:pointer;font:13px/1.6 var(--sans);color:var(--quiet)}
 #photo-record:not(.archival)>summary{display:none}
 #archive-choices{align-items:center}#archive-count{font-size:13px;color:var(--quiet)}

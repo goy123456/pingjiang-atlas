@@ -1,4 +1,7 @@
 // Coordinates use the walk map's local projection, shared with geometry.js.
+const pingjiangBook = 'https://library.usts.edu.cn/info/1072/1527.htm';
+const pingjiangCatalogue = 'https://shizhiku.com/p/detail/wp99fa5ac4b8/';
+const pingjiangGazetteerArticle = 'https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml';
 window.eightHistoricalFrames = [
   {
     id: 'water-city-1927',
@@ -21,12 +24,38 @@ window.eightHistoricalFrames = [
     licenceUrl: 'https://commons.wikimedia.org/wiki/File:亜東印画輯_02_168_%22水都蘇州（南支）%22.jpg#Licensing'
   },
   {
+    id: 'huxiangshi-1980s', walkStation: 'H02', title: '胡厢使桥', date: '1980 年代',
+    xy: [399.27015625,499.537890625], radius: 12, registeredBridge: 'H02',
+    src: 'media/archive-huxiangshi-1980s.webp',
+    caption: '从河面望向胡厢使桥，石栏与两侧拱脚清晰可见。地图取原照桥拱与河岸局部，放大可看完整照片。',
+    credit: '苏州市地方志编纂委员会办公室《平江河上的老桥》，2018 年刊载。原图注记为摄于八十年代。',
+    source: pingjiangGazetteerArticle+'#:~:text=胡厢使桥（摄于80年代）',
+    relatedSource: 'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg',
+    relatedLabel: '市志办原图 ↗'
+  },
+  {
     ...window.eightWalkPictures.scenes.H03,
     id: 'twin-boats-2015', xy: [406.01,500.98], radius: 6, side: -1,
     waterPoint: [400,508], waterSpan: 4.6,
     date: '2015 年', thumb: 'media/archive-twin-boats-2015.webp', cutout: true,
     caption: '木船靠近双桥的石埠，掌橹人站在蓝花布舱篷旁。拍摄坐标在唐家桥以西约 20 米。',
     credit: 'Zossolino 摄于 2015 年 9 月 24 日。地图沿船篷、船工和船舷取出彩色局部。局部依 CC BY-SA 4.0 共享。'
+  },
+  {
+    id: 'lujia-1950s', walkStation: 'H04', title: '菉葭巷河与洪宅后门廊桥', date: '1950 年代',
+    xy: [410,599.37], side: -1, radius: 9, src: 'media/archive-lujia-1950s.webp',
+    caption: '通利桥西接菉葭巷。旧照记录了填河前的巷内水道与洪钧故居后门廊桥。',
+    credit: '苏州市平江区地方志编纂委员会编《平江区志》上册「古城旧影」，图版 179。摄影者及确切年份未载。',
+    source: pingjiangBook, relatedSource: pingjiangCatalogue, relatedLabel: '原书图录 ↗'
+  },
+  {
+    id: 'gujia-1990s', walkStation: 'H06', title: '平江河顾家花园段', date: '1990 年代',
+    xy: [437,667.06], side: -1, radius: 9, src: 'media/archive-gujia-1990s.webp',
+    caption: '旧照摄于众安桥附近的平江河顾家花园段。岸边有人俯身，水阶沿着白墙伸向河面。',
+    credit: '苏州市地方志编纂委员会办公室《平江河上的老桥》，2018 年刊载。原图注记为摄于九十年代。',
+    source: pingjiangGazetteerArticle+'#:~:text=顾家花园段',
+    relatedSource: 'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163416_5501.jpg',
+    relatedLabel: '市志办原图 ↗'
   },
   {
     ...window.eightWalkPictures.scenes.H07,
@@ -48,7 +77,16 @@ window.eightHistoricalFrames = [
     licence: 'CC BY-SA 3.0', licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/'
   },
   {
+    id: 'daru-1950s', walkStation: 'H08', title: '填河前的大儒巷', date: '1950 年代',
+    xy: [460,839.3], side: -1, radius: 10, src: 'media/archive-daru-1950s.webp',
+    walkNote: '过积庆桥向西进入大儒巷。旧照中，水道紧挨着巷里的民居。',
+    caption: '积庆桥西接大儒巷。照片里可见填河前的巷内河道、沿岸房屋与石岸。',
+    credit: '苏州市平江区地方志编纂委员会编《平江区志》上册「古城旧影」，图版 178。摄影者及确切年份未载。',
+    source: pingjiangBook, relatedSource: pingjiangCatalogue, relatedLabel: '原书图录 ↗'
+  },
+  {
     id: 'guanqian-street-1927', xy: [454.782,840.201], radius: 8, side: -1,
+    companion: true,
     date: '1927 年刊', title: '观前街的挑水人', src: 'media/archive-guanqian-1927.webp',
     crop: [0,.16,1,.77],
     walkNote: '走到大儒巷口了。沿巷往西可到观前街，收尾这张旧照拍在那里。',

@@ -40,7 +40,7 @@
     const all=new Map(frames.map(frame=>['archive-'+frame.id,frame]));
     const plates=new Map(), date=button.querySelector('.archive-date');
     const developed=document.createElement('canvas');
-    const bridgePhoto={...window.eightWalkPictures.scenes.H02,id:'huxiangshi-2012',date:'2012 年',title:'胡厢使桥',caption:'Kevin A. McGill 摄于 2012 年 1 月 4 日。地图按两侧拱脚和拱顶的位置绘制照片局部，放大可看原幅。',relatedSource:'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg',relatedLabel:'看八十年代的胡厢使桥 ↗'};
+    const bridgePhoto={...window.eightWalkPictures.scenes.H02,id:'huxiangshi-2012',date:'2012 年',title:'胡厢使桥',caption:'Kevin A. McGill 摄于 2012 年 1 月 4 日。顺着桥额可辨认胡厢使桥，水中映着桥拱与两侧房屋。',relatedSource:'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg',relatedLabel:'看八十年代的胡厢使桥 ↗'};
     all.set('archive-'+bridgePhoto.id,bridgePhoto);
     let current=null, bounds=null;
     function fetchPlate(frame) {
@@ -84,25 +84,19 @@
       return placeDate;
     }
     function registerBridge(photo,{width,height,foot}){
-      if(photo.frameId){
-        const frame=all.get('archive-'+photo.frameId);
-        if(!frame){hide();return;}
-        const [left,top,right,bottom]=photo.bounds;
-        const w=Math.min(width-10,Math.max(44,right-left));
-        const x=clamp((left+right-w)/2,5,width-w-5);
-        const feetInColumn=foot[0]>=x-16 && foot[0]<=x+w+16;
-        const y=Math.max(5,top,feetInColumn?foot[1]+8:0);
-        const h=Math.min(Math.max(31,bottom-y),height-y-19);
-        if(h<1){hide();return;}
-        return positionButton(frame,x,y,w,h,photo.strength);
-      }
-      const [x,y]=photo.targets.crown;
-      const w=Math.min(Math.max(64,photo.span*2.05),width-12);
-      const h=Math.min(Math.max(40,photo.span*1.03),height*.34);
-      return positionButton(bridgePhoto,clamp(x-w/2,5,width-w-5),clamp(y+6,8,height-h-26),w,h,photo.strength);
+      const frame=all.get('archive-'+photo.frameId);
+      if(!frame){hide();return;}
+      const [left,top,right,bottom]=photo.bounds;
+      const w=Math.min(width-10,Math.max(44,right-left));
+      const x=clamp((left+right-w)/2,5,width-w-5);
+      const feetInColumn=foot[0]>=x-16 && foot[0]<=x+w+16;
+      const y=Math.max(5,top,feetInColumn?foot[1]+8:0);
+      const h=Math.min(Math.max(31,bottom-y),height-y-19);
+      if(h<1){hide();return;}
+      return positionButton(frame,x,y,w,h,photo.strength);
     }
     function draw(g,{q,screen,foot,width,height,scale,reducedMotion}) {
-      const hit=nearby(q).find(candidate=>!candidate.frame.registeredBridge);
+      const hit=nearby(q).find(({frame})=>!frame.registeredBridge && !frame.companion);
       if(!hit){hide();return;}
       const {frame,radius,distance}=hit;
       const t=smooth((1-distance/radius)/.72);
@@ -120,13 +114,23 @@
       // Keep the city-wide view at the departure point, off the bridge deck.
       const opening=frame.placement==='departure';
       const above=foot[1]-72,below=height-foot[1]-44;
-      const limit=opening?Math.min(width-12,Math.max(above,below)*aspect):space-gap-3;
+      const sideRoom=space-gap-3;
+      // A lane close to the viewport edge can have less space beside the
+      // walker than above them. Keep its photograph on the same bank.
+      const aboveLane=frame.walkStation && !opening && sideRoom<Math.min(140,width*.37) &&
+        above*aspect>sideRoom;
+      const limit=opening?Math.min(width-12,Math.max(above,below)*aspect)
+        :aboveLane?Math.min(width*.40,above*aspect):sideRoom;
       const w=frame.waterPoint ? Math.min(frame.waterSpan*scale,width*.42) : Math.min(width*(small ? .50 : .38),340,height*.52*aspect,limit);
       if(w<38){hide();return;}
       const h=w/aspect;
       let x=opening?clamp(ax-w*.55,6,width-w-6):side<0?ax-gap-w:ax+gap;
       let y=clamp(ay-h*.95-6,8,height-h-27);
       if(opening)y=below>=above?clamp(ay+18,foot[1]+13,height-h-22):clamp(ay-h-69,5,foot[1]-h-66);
+      if(aboveLane){
+        x=clamp(x,6,width-w-6);
+        y=clamp(foot[1]-64-h,5,height-h-27);
+      }
       if(frame.waterPoint){
         const [wx,wy]=screen(...frame.waterPoint);
         // The water continues north below the double bridge. Use the visible
@@ -138,8 +142,13 @@
       // The sheet stays tied to its bank. If a walker enters that bank, leave
       // the walker's head and feet clear of the touch target.
       if(!opening && foot[0]>x-14 && foot[0]<x+w+14 && foot[1]>y-8 && foot[1]-50<y+h+16){
-        const upper=foot[1]-52-h-14;
-        y=upper>=5?upper:clamp(foot[1]+10,5,height-h-24);
+        const beside=side<0?foot[0]-gap-w:foot[0]+gap;
+        if(!frame.waterPoint && beside>=5 && beside+w<=width-5){
+          x=beside;
+        }else{
+          const upper=foot[1]-52-h-14;
+          y=upper>=5?upper:clamp(foot[1]+10,5,height-h-24);
+        }
       }
       let bitmap=plate;
       if(strength<.99 && !reducedMotion){

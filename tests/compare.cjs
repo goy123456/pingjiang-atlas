@@ -5,50 +5,87 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 
-test('人物走近桥位会出现旧照，离开会淡出，关图可回到原处', async () => {
+test('四处老照片随步行出现，右栏保留本站实拍，关图回到原处', async () => {
+  const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
+  const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  const stops = [
+    {station:'H02', direct:730, tour:730, frame:'huxiangshi-1980s', date:'1980 年代', colour:'huxiangshi-2012.webp'},
+    {station:'H04', direct:200, tour:730, frame:'lujia-1950s', date:'1950 年代', colour:'approach-H04.webp'},
+    {station:'H06', direct:840, tour:160, frame:'gujia-1990s', date:'1990 年代', colour:'approach-H06.webp'},
+    {station:'H08', direct:840, tour:840, frame:'daru-1950s', date:'1950 年代', colour:'approach-H08.webp'}
+  ];
+  try {
+    for(const width of [320,390,1280]){
+      const page = await browser.newPage({viewport:{width,height:844},reducedMotion:width===390?'reduce':'no-preference'});
+      const dialog = page.locator('#photo-dialog');
+      const full = dialog.locator('#dialog-image');
+      for(const stop of stops){
+        const archive = page.locator('#nearby-history[data-frame="'+stop.frame+'"]:enabled');
+        const direct = '#walk-'+stop.station+'/w'+stop.direct;
+        await page.goto(new URL(direct,home).href);
+        await archive.waitFor({state:'visible'});
+        assert.equal(await archive.innerText(),stop.date);
+        const right = page.locator('#station-plate[data-picture="scene"] #plate-image');
+        await right.evaluate(im=>im.decode());
+        assert.ok((await right.getAttribute('src')).endsWith(stop.colour));
+        const before = await page.evaluate(()=>eightWalk.state().p);
+        await archive.click();
+        await dialog.waitFor({state:'visible'});
+        await full.evaluate(im=>im.decode());
+        assert.equal((await full.getAttribute('src')).split('/').pop(),'archive-'+stop.frame+'.webp');
+        assert.equal(await dialog.locator('#dialog-title').innerText(),stop.date);
+        assert.equal(await dialog.locator('#dialog-caption').isVisible(),false);
+        await dialog.locator('#photo-record summary').click();
+        assert.match(await dialog.locator('#dialog-source').getAttribute('href'),/^https:\/\//);
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert.equal(await page.evaluate(()=>eightWalk.state().p),before);
+        assert.equal(new URL(page.url()).hash,direct);
+        await page.locator('#plate-expand').click();
+        await full.evaluate(im=>im.decode());
+        assert.ok((await full.getAttribute('src')).endsWith(stop.colour));
+        await page.locator('#close-photo').click();
+        await dialog.waitFor({state:'hidden'});
+        await page.goto(new URL('#walk-'+stop.station+'/tw'+stop.tour,home).href);
+        await archive.waitFor({state:'visible'});
+        assert.equal(await page.evaluate(()=>eightWalk.state().tour),true);
+      }
+      await page.goto(new URL('#walk-H08/tw1000',home).href);
+      await page.locator('#nearby-history[data-frame="daru-1950s"]:enabled').waitFor({state:'visible'});
+      for(const route of ['w1000','tw0']){
+        await page.goto(new URL('#walk-H04/'+route,home).href);
+        await page.locator('#visit-archive').click();
+        await page.locator('#nearby-history[data-frame="lujia-1950s"]:enabled').waitFor({state:'visible'});
+        const position=Number(await page.locator('#progress').inputValue());
+        assert.ok(route==='w1000'?position<500:position>500);
+      }
+      await page.goto(new URL('#walk-H02/w0',home).href);
+      await page.locator('#expose').uncheck();
+      await page.locator('#visit-archive').click();
+      assert.ok(await page.locator('#expose').isChecked());
+      await page.locator('#nearby-history[data-frame="huxiangshi-1980s"]:enabled').waitFor({state:'visible'});
+      await page.close();
+    }
+  } finally {await browser.close();}
+});
+
+test('离开显影地点会淡出，沿途彩色实景仍可打开', async () => {
   const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
   const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
     await page.goto(new URL('#walk-H01/w0',home).href);
-    await page.waitForFunction(()=>window.eightWalk?.state().loaded);
     const archive = page.locator('#nearby-history');
     await archive.waitFor({state:'visible'});
     assert.equal(await archive.innerText(),'1927 年刊');
-    const slider = page.locator('input[type=range]').first();
+    const slider = page.locator('#progress');
     await slider.focus();
     await page.keyboard.press('End');
     await archive.waitFor({state:'hidden'});
-    await page.goto(new URL('#walk-H08/w1000',home).href);
-    await page.locator('#nearby-history[data-frame="guanqian-street-1927"]').waitFor({state:'visible'});
-    assert.equal(await archive.innerText(),'1927 年刊');
-    assert.match(await page.locator('#walk-caption').innerText(),/观前街/);
-    assert.ok(await page.locator('#plate-image').isVisible());
-    const before = await page.evaluate(()=>eightWalk.state().p);
-    await archive.click();
-    await page.locator('#photo-dialog[open] #dialog-image').evaluate(img=>img.decode());
-    assert.equal(await page.locator('#dialog-title').innerText(),'1927 年刊');
-    assert.equal(await page.locator('#dialog-caption').isVisible(),false);
-    await page.locator('#photo-record summary').click();
-    assert.ok(await page.locator('#dialog-source').isVisible());
-    await page.keyboard.press('Escape');
-    await page.locator('#photo-dialog').waitFor({state:'hidden'});
-    assert.equal(await page.evaluate(()=>eightWalk.state().p),before);
-    await page.goto(new URL('#walk-H01/w1000',home).href);
-    await slider.focus();
     await page.keyboard.press('Home');
-    await page.waitForFunction(()=>document.querySelector('#nearby-history').dataset.frame==='water-city-1927');
+    await page.locator('#nearby-history[data-frame="water-city-1927"]').waitFor({state:'visible'});
     await page.goto(new URL('#walk-H05/w800',home).href);
     await archive.waitFor({state:'hidden'});
-    await page.goto(new URL('#walk-H02/w730',home).href);
-    await page.locator('#nearby-history[data-frame="huxiangshi-2012"]').waitFor({state:'visible'});
-    assert.equal(await archive.innerText(),'2012 年');
-    await archive.click();
-    const full=page.locator('#photo-dialog[open] #dialog-image');
-    assert.ok((await full.getAttribute('src')).endsWith('huxiangshi-2012.webp'));
-    await full.evaluate(img=>img.decode());
-    await page.locator('#close-photo').click();
-    assert.equal(await slider.inputValue(),'730');
     await page.goto(new URL('#walk-H07/tw0',home).href);
     await page.locator('#nearby-history[data-frame="pan-gate-2012"]:enabled').waitFor({state:'visible'});
     await page.goto(new URL('#walk-H07/tw345',home).href);

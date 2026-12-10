@@ -38,18 +38,24 @@
 
 ## 步行地图中的照片
 
-八桥步行精选六幅照片。起点和终点各用一张 1927 年刊的苏州旧照，其间的四幅保留摄影者拍下的原色。地图上只标年代，点照片可看全幅。展开「照片出处」可核对取景地、作者、时间和许可。
+走近下列四处，黑白旧照会在步行地图上随人物的位置显现。地图上只标年代，点照片可看完整画幅和出处。四站的「走到旧照处」也可以直接将人物定位到显影位置，右栏同时展示本站实拍。
 
-| 步行位置 | 图上可以看到 |
+| 步行位置 | 旧照中的地点 | 来源 |
+|---|---|---|
+| [胡厢使桥](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w730) | 八十年代的胡厢使桥。照片里的两侧拱脚与拱顶对准步行图上的桥位。 | [苏州市志办，胡厢使桥原照](https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg) |
+| [通利桥西，菉葭巷](https://goy123456.github.io/pingjiang-atlas/#walk-H04/w200) | 五十年代的菉葭巷河景。洪钧故居的后门廊桥横跨当时的河道。 | [《平江区志》上册「古城旧影」图录](https://shizhiku.com/p/detail/wp99fa5ac4b8/#:~:text=50年代河道未填塞前的菉葭巷河景) |
+| [众安桥旁，顾家花园段](https://goy123456.github.io/pingjiang-atlas/#walk-H06/w840) | 九十年代的平江河顾家花园段。可见临水白墙、石岸和水阶。 | [苏州市志办，顾家花园段原照](https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163416_5501.jpg) |
+| [积庆桥西，大儒巷](https://goy123456.github.io/pingjiang-atlas/#walk-H08/w840) | 五十年代填河前的大儒巷，民居尚临水而建。 | [苏州科技大学图书馆《平江区志》电子版](https://library.usts.edu.cn/info/1072/1527.htm) |
+
+四幅图均保留全幅供点开细看，地图显影使用适合桥身或河岸的局部及渐隐边缘。年代取自原图注；菉葭巷和大儒巷两张分别对应 2006 年《平江区志》上册电子版的图像文件 179、178。这四幅档案照片的出处均未标注开放许可。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江区志》书目](https://ci.nii.ac.jp/ncid/BA88996053)
+
+| 沿途其他照片 | 画面与出处 |
 |---|---|
 | 白塔东路起点 | 《水都苏州》里，船泊在临河石阶旁。刊物没有记录桥名，这张照片用在步行开场。[原册](https://app.toyobunko-lab.jp/s/main/document/22ee8de9-ce31-71b3-7c2b-3220916c04b4) · [樱井一郎作品目录 I-70](https://art-museum.city.nagoya.jp/data/h29_nenpo.pdf#page=21) |
-| 胡厢使桥 | 2012 年拍下的两侧拱脚、拱顶和河中倒影。拱圈随人物走上桥面显出。[走到桥心](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w730) |
 | 唐家桥 | Zossolino 在双桥附近拍到的船工与木船。地图沿船篷和船身取出局部，置于桥南河面；这是场景示意，取景坐标在桥西约 20 米。[走到唐家桥](https://goy123456.github.io/pingjiang-atlas/#walk-H03/w179) · [2015 年原照](https://commons.wikimedia.org/wiki/File:2015-09-24-154450_-_Bootskan%C3%A4le_in_Souzhou.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | 苏军桥 | 圆拱下可望见对岸的木窗。局部取自 song songroov 2016 年在桥南的照片。[走到苏军桥](https://goy123456.github.io/pingjiang-atlas/#walk-H07/w452) · [原照](https://commons.wikimedia.org/wiki/File:Gusu,_Suzhou,_Jiangsu,_China_-_panoramio_(265).jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | 卫道观前巷口 | 苏军桥东偏北约 70 米的潘宅。2012 年 3 月 11 日，猫猫的日记本从巷内拍下门楼及沿街白墙。地图将全幅等比缩小、边缘淡出。[走进卫道观前](https://goy123456.github.io/pingjiang-atlas/#walk-H07/w1000) · [原作](https://commons.wikimedia.org/wiki/File:Former_Residence_of_Pan_Linzhao_2012-03_01.JPG) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
-| 大儒巷路线终点 | 大儒巷向西通临顿路。尾声用《亚东印画辑》第 34 回的观前街街景，取景在八桥路线以西。「瑞裕」「松萝」茶招与广告可供比对。[看终点旧照](https://goy123456.github.io/pingjiang-atlas/#walk-H08/w1000) · [原图与公版记录](https://commons.wikimedia.org/wiki/Special:Redirect/page/117791835) · [茶号广告](https://ascdc.digitalarchives.tw/collection_8064981.html) |
-
-胡厢使桥、众安桥两站的实拍旁可打开八十年代胡厢使桥和九十年代顾家花园段的方志原照。通利桥、积庆桥两站通向《平江区志》所收五十年代菉葭巷和大儒巷河景的图录。[苏州市志办图文](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江区志》图录](https://shizhiku.com/p/detail/wp99fa5ac4b8/)
+| 观前街 | 1927 年刊《亚东印画辑》第 34 回中的街景，留作大儒巷向西通往观前街的延伸阅读。图中的「瑞裕」「松萝」招牌可与当年广告比对。[原图与公版记录](https://commons.wikimedia.org/wiki/Special:Redirect/page/117791835) · [茶号广告](https://ascdc.digitalarchives.tw/collection_8064981.html) |
 
 ## 资料与署名
 
@@ -58,6 +64,6 @@
 - **桥位札记。** 地名及河街关系依据苏州市志办第 87–89、91–95 条。札记里的「古图桥位」是按项目核读位置转绘的方位示意，横向间距有所放大。中央研究院历史语言研究所另藏《平江图》拓本，可供参阅。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [中研院馆藏条目](https://museum.sinica.edu.tw/collection/5/item/390/)
 - 现代地图使用 © OpenStreetMap contributors 的数据。`atlas/basemap.js` 包含用于绘图的几何数据；底图数据依 ODbL 1.0 提供。步行线与屋面、铺地图案经项目整理绘制。[OpenStreetMap 署名与许可](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 - `media/pingjiang-river.webp` 为 Michael Edward Meadows 拍摄，刊于 Huang 与 Meadows 的《Land》论文（2025）图 4。图中右侧为平江路，远处为胡厢使桥。本站裁去白边、缩小并转换为 WebP，供札记与照片查看器使用。影像依 CC BY 4.0 提供。[原论文与图注](https://www.mdpi.com/2073-445X/14/4/778#fig_body_display_land-14-00778-f004) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- `media/huxiangshi-2012.webp` 源自 Kevin A. McGill（kevinmcgill）于 2012 年 1 月 4 日拍摄的 *A stone arch bridge in Pingjiang Road, Suzhou*。原页注明平江路，本站依据桥额与志办配图辨认桥名。全幅缩小并转换为 WebP。步行图按两侧拱脚与拱顶配置照片局部的位置与比例，桥身使用制图侧立面。桥心显示原色河岸与倒影，远离桥心时只留略带暖调的拱石。照片及地图中的改作依 CC BY-SA 2.0 共享。[照片原件及作者信息](https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+- 右栏的 2012 年胡厢使桥全幅彩照由 Kevin A. McGill（kevinmcgill）于 1 月 4 日拍摄，等比缩小并转换为 WebP。原页注明平江路，本站依据桥额与市志办配图辨认桥名。[原作及作者](https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - 步行人物使用项目已有的两个方向的像素人物。其余照片出处随各桥札记提供。
 - 双桥鸟瞰图沿用项目原创矢量图，按图稿标注的两个桥面位置设置跳转点。街河关系据志办第 93、94 条与 OpenStreetMap 定位，房舍、树影和桥形为制图示意。

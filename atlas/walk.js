@@ -276,6 +276,17 @@
     }
     $('walk-options').hidden=overview;$('photo-switch').hidden=overview||st.id!=='H02'||phase==='link';
     $('arch-original').hidden=$('photo-switch').hidden;
+    const jump=$('visit-archive');
+    if(jump){
+      const stop=window.eightHistoricalFrames?.find(f=>f.walkStation===st.id);
+      jump.hidden=overview || !stop;
+      jump.onclick=stop?()=>{
+        flight=null;phase='walk';
+        if(st.id==='H02')$('expose').checked=true;
+        seek(fractionAlong(route().line,stop.xy));
+        $('mapbox').scrollIntoView({block:'nearest'});
+      }:null;
+    }
     $('turn-entries').hidden=!overview;
     $('progress').disabled=overview;$('progress').parentElement.hidden=overview;$('overview-direction').hidden=!overview;
     $('directory').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(!overview&&i===index)));

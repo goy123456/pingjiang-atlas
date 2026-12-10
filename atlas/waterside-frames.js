@@ -22,7 +22,7 @@
         [.200,.758,421.724,675.339],[.310,.730,423.292,674.703],
         [.570,.667,426.999,674.029],[.830,.620,430.705,673.395],
         [.965,.588,432.630,672.435]],
-      foreground: [.18,1.16], mouth: [432.63,672.44,.13,1.65],
+      foreground: [.12,.94], mouth: [432.63,672.44,.13,1.65],
       height: .97, focus: [.13,.39,.88,.75], dates: [.46,.29,.68]
     },
     daru: {
@@ -52,14 +52,17 @@
       origin:.64
     },
     gujia: {
-      columns:[[0,.27,.74,.86],[.11,.26,.734,.89],[.20,.17,.759,.94],
-        [.30,.10,.731,.88],[.43,.07,.70,.83],[.56,.025,.677,.82],
-        [.65,.095,.655,.805],[.73,.13,.637,.78],[.84,.09,.615,.77],
-        [.97,.09,.587,.735],[1,.14,.58,.72]],
+      columns:[[0,.28,.74,.86],[.11,.22,.734,.89],[.20,.20,.759,.94],
+        [.30,.155,.731,.88],[.43,.105,.70,.83],[.635,.073,.66,.81],
+        [.695,.181,.645,.793],[.79,.162,.624,.777],[.94,.141,.594,.75],
+        [1,.132,.58,.72]],
       rows:[[0,.23,.81],[.22,.09,.97],[.39,.035,.98],[.57,.015,.97],
         [.71,-.01,.95],[.82,.015,.89],[1,.14,.76]],
-      side:.13, top:.15, bottom:.095, background:.70, reflection:.10,
-      origin:.23
+      side:.13, top:.075, bottom:.095, background:1, reflection:.072,
+      origin:.23,
+      // Upper edge of the photographed stone quay, above the waterline.
+      coping:[[0,.573],[.13,.566],[.20,.579],[.31,.565],[.46,.556],
+        [.60,.536],[.76,.518],[.9,.507],[1,.493]]
     },
     daru: {
       columns:[[0,.30,.88,.99],[.035,.28,.86,.995],[.14,.265,.792,.98],
@@ -147,20 +150,38 @@
     // Precompute where each part of the subject develops. Only this small
     // opacity field is resampled as the walker moves; the photograph stays sharp.
     const mw=144,mh=Math.round(mw*h/w),field=new Uint8Array(mw*mh);
+    const lowerWindows=edge.coping ? new Uint8Array(mw*mh) : null;
     for(let x=0;x<mw;x++){
       const u=(x+.5)/mw,seam=sampleProfile(edge.columns,u,2),offset=geometry.column(u).offset;
       const along=Math.abs(u-edge.origin)/Math.max(edge.origin,1-edge.origin);
+      const coping=edge.coping && sampleProfile(edge.coping,u,1);
+      const roof=sampleProfile(edge.columns,u,1);
       for(let y=0;y<mh;y++){
-        const v=(y+.5)/mh-offset,across=Math.abs(v-seam)/(v<seam ? .65 : .38);
-        field[y*mw+x]=Math.round(255*Math.min(.80,.37*along+.54*across));
+        const v=(y+.5)/mh-offset;
+        let arrival;
+        if(edge.coping){
+          // Develop the protruding step along the bank. The walls take over
+          // from their base upwards; the same field closes in reverse on exit.
+          const stone=.055+.39*along+.21*ease((seam-v)/(seam-coping));
+          const wall=.58+.23*ease((coping-v)/(coping-roof))+.07*along;
+          const rise=ease((coping-v+.012)/.07);
+          arrival=stone+(wall-stone)*rise+.12*ease((v-seam)/.12);
+          // On this façade the modern ridge crosses the lower row of windows.
+          const row=ease((v-.265)/.075)*ease((coping+.015-v)/.055);
+          lowerWindows[y*mw+x]=Math.round(255*row*ease((u-.13)/.09)*ease((.65-u)/.09));
+        }else{
+          const across=Math.abs(v-seam)/(v<seam ? .65 : .38);
+          arrival=Math.min(.80,.37*along+.54*across);
+        }
+        field[y*mw+x]=Math.round(255*arrival);
       }
     }
-    arrivals.set(plate,{field,mask:m.createImageData(mw,mh),geometry});
+    arrivals.set(plate,{field,mask:m.createImageData(mw,mh),geometry,lowerWindows});
     return plate;
   }
 
   const reveal=document.createElement('canvas'),aperture=document.createElement('canvas');
-  const opacityTable=new Uint8Array(256);
+  const opacityTable=new Uint8Array(256),backingTable=new Uint8Array(256);
   let lastPlate,lastLevel;
   function develop(plate,strength,w,reducedMotion) {
     if(reducedMotion || strength>=.98)return plate;
@@ -169,18 +190,34 @@
     const dh=Math.max(1,Math.round(dw*plate.height/plate.width));
     if(lastPlate===plate && lastLevel===level && reveal.width===dw && reveal.height===dh)return reveal;
     lastPlate=plate;lastLevel=level;
-    const {field,mask}=arrivals.get(plate),{width,height}=mask;
+    const {field,mask,lowerWindows}=arrivals.get(plate),{width,height}=mask;
     if(aperture.width!==width)aperture.width=width;
     if(aperture.height!==height)aperture.height=height;
     const m=aperture.getContext('2d');
-    for(let i=0;i<256;i++)opacityTable[i]=Math.round(255*ease((level/128-i/255+.08)/.24));
+    const lead=lowerWindows ? 0 : .08, feather=lowerWindows ? .115 : .24;
+    for(let i=0;i<256;i++)opacityTable[i]=Math.round(255*ease((level/128-i/255+lead)/feather));
     for(let i=0;i<field.length;i++)mask.data[i*4+3]=opacityTable[field[i]];
     m.putImageData(mask,0,0);
     if(reveal.width!==dw)reveal.width=dw;
     if(reveal.height!==dh)reveal.height=dh;
     const g=reveal.getContext('2d');
     g.save();g.clearRect(0,0,dw,dh);g.drawImage(plate,0,0,dw,dh);
-    g.globalCompositeOperation='destination-in';g.drawImage(aperture,0,0,dw,dh);g.restore();
+    g.globalCompositeOperation='destination-in';g.drawImage(aperture,0,0,dw,dh);
+    if(lowerWindows && strength>.46){
+      // Let a soft sample of the same plaster and panes cover the roof ink just
+      // before their sharp details appear. On retreat the details recede first.
+      for(let i=0;i<256;i++){
+        const detail=opacityTable[i]/255;
+        const cover=ease((level/128-i/255+.058)/.082);
+        backingTable[i]=detail===1 ? 0 : Math.round(255*Math.max(0,(cover-detail)/(1-detail)));
+      }
+      for(let i=0;i<field.length;i++)mask.data[i*4+3]=backingTable[field[i]]*lowerWindows[i]/255;
+      m.putImageData(mask,0,0);
+      m.save();m.globalCompositeOperation='source-in';m.filter='blur(1.8px)';
+      m.drawImage(plate,0,0,width,height);m.restore();
+      g.globalCompositeOperation='destination-over';g.drawImage(aperture,0,0,dw,dh);
+    }
+    g.restore();
     return reveal;
   }
 
@@ -200,7 +237,10 @@
     const [fx,fy]=foot;
     const walkerHeight=Math.max(width<570?25:34,Math.min(width<570?42:54,scale*2.15));
     const bitmap=develop(plate,strength,w,reducedMotion);
-    g.save();g.globalAlpha*=strength;
+    // Once the historic masonry is visible, its windows should occlude the
+    // roof on the modern map. Reveal it spatially instead of double-exposing it.
+    const opacity=key==='gujia' ? ease((strength-.025)/.58) : strength;
+    g.save();g.globalAlpha*=opacity;
     g.transform(w/plate.width,skew/plate.width,0,h/plate.height,left,top);
     g.drawImage(bitmap,0,0,plate.width,plate.height);g.restore();
 

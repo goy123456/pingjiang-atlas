@@ -6,6 +6,8 @@
 
 首页的「双桥转角」可直接定位到两处桥头，再按「继续步行」看人物转向。[胡厢使桥到唐家桥](https://goy123456.github.io/pingjiang-atlas/#walk-H02/w800) · [通利桥到朱马交桥](https://goy123456.github.io/pingjiang-atlas/#walk-H04/tl485)
 
+页首的「返回」会回到刚才访问的位置，从外部链接进入时可返回八桥全览。「双桥鸟瞰图」可从任一站打开。点图中的胡厢使桥或唐家桥即可进入步行地图，近景桥名、札记中的桥名和宋图桥位也可直接选站。[打开双桥鸟瞰图](https://goy123456.github.io/pingjiang-atlas/?map=bird#eight)
+
 ## 资料与署名
 
 - 地名、河道与街巷关系依据苏州市志办第 87–89、91–95 条。八桥古图面板是依据项目核读位置绘制的相对方位示意，横向间距有放大。宋图桥名依据志书。馆藏拓本可在中央研究院历史语言研究所查阅。[市志办《平江河上的老桥》](https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml) · [《平江图》馆藏条目](https://museum.sinica.edu.tw/collection/5/item/390/)
@@ -13,3 +15,4 @@
 - `media/pingjiang-river.webp` 为 Michael Edward Meadows 拍摄，刊于 Huang 与 Meadows 的《Land》论文（2025）图 4。图中右侧为平江路，远处为胡厢使桥。本站裁去白边、缩小并转换为 WebP，供札记与照片查看器使用。影像依 CC BY 4.0 提供。[原论文与图注](https://www.mdpi.com/2073-445X/14/4/778#fig_body_display_land-14-00778-f004) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `media/huxiangshi-2012.webp` 源自 Kevin A. McGill（kevinmcgill）于 2012 年 1 月 4 日拍摄的 *A stone arch bridge in Pingjiang Road, Suzhou*。原页注明平江路，本站依据桥额与志办配图辨认桥名。全幅缩小并转换为 WebP。步行图裁出拱石，柔化边缘、略作暖调，并按图上两岸的位置投影成示意侧立面。拱高采用制图比例。照片及地图中的改作依 CC BY-SA 2.0 共享。[照片原件及作者信息](https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - 步行人物使用项目已有的两个方向的像素人物。其余照片出处随各桥札记提供。
+- 双桥鸟瞰图沿用项目原创矢量图，按图稿标注的两个桥面位置设置跳转点。街河关系据志办第 93、94 条与 OpenStreetMap 定位，房舍、树影和桥形为制图示意。

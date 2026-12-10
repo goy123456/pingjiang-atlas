@@ -31,8 +31,29 @@
   function position(station) {
     return [Math.round(135 + (station.x - 9695) * .39), Math.round(22 + (station.y - 6370) * .124)];
   }
+  const bridgeNames = new Map();
+  for (const point of points) {
+    for (const name of [point.song, ...point.now.split(/[（）]/).filter(Boolean)]) bridgeNames.set(name, point.id);
+  }
+  const namesInText = new RegExp([...bridgeNames.keys()].sort((a, b) => b.length - a.length).join("|"), "g");
+  function stationLink(node, id, current) {
+    node.setAttribute("href", "#walk-" + id);
+    node.setAttribute("data-atlas-station", id);
+    if (current === id) node.setAttribute("aria-current", "location");
+    return node;
+  }
+  function mentions(text, current) {
+    const fragment = document.createDocumentFragment();
+    let at = 0;
+    for (const match of text.matchAll(namesInText)) {
+      fragment.append(text.slice(at, match.index), stationLink(el("a", match[0]), bridgeNames.get(match[0]), current));
+      at = match.index + match[0].length;
+    }
+    fragment.append(text.slice(at));
+    return fragment;
+  }
   function diagram(selected) {
-    const svg = svgNode("svg", {viewBox:"0 0 304 245",role:"img","aria-label":"八桥由北向南的相对位置。唐家桥与朱马交桥位于主河东侧。"+(selected?"当前为"+selected.song:"")});
+    const svg = svgNode("svg", {viewBox:"0 0 304 245",role:"group","aria-label":"宋图桥位，由北向南。选择桥名或桥位可查看详情。"+(selected?"当前为"+selected.song:"")});
     const main = points.filter(p => !p.branch);
     const coords = main.map(position);
     const mainLine = [[coords[0][0],5], ...coords, [coords.at(-1)[0],239]];
@@ -48,15 +69,18 @@
         const i = main.findIndex(p => p.y > point.y);
         const previous = main[i-1], next = main[i];
         const startX = position(previous)[0] + (point.y - previous.y) / (next.y - previous.y) * (position(next)[0] - position(previous)[0]);
-        svg.append(svgNode("path",{d:"M "+startX+" "+y+" H 289",fill:"none",stroke:"#abc4b9","stroke-width":"5"}));
+        svg.append(svgNode("path",{d:"M "+startX+" "+y+" H 289",fill:"none",stroke:"#abc4b9","stroke-width":"5","pointer-events":"none"}));
       }
+      const row = stationLink(svgNode("a", {"class":"eh-station",tabindex:"0","aria-label":point.song+(point.now!==point.song?"，今名"+point.now:"")+"，查看宋图桥位"}), point.id, selected?.id);
+      const left = textOnRight ? x - 11 : 12, right = textOnRight ? 292 : x + 11;
+      row.append(svgNode("rect", {x:left,y:y-12,width:right-left,height:24,rx:"3",fill:"transparent","class":"eh-hit"}));
       if (chosen) {
-        svg.append(svgNode("circle",{cx:x,cy:y,r:"9.5",fill:"#f9f6ed",stroke:"#985334","stroke-width":"1.7"}));
+        row.append(svgNode("circle",{cx:x,cy:y,r:"9.5",fill:"#f9f6ed",stroke:"#985334","stroke-width":"1.7"}));
       }
       const bridge = svgNode("g",{transform:"translate("+x+" "+y+")"+(point.branch?" rotate(90)":"")});
       bridge.append(svgNode("rect",{x:"-7",y:"-2.8",width:"14",height:"5.6",rx:"0.5",fill:chosen?"#864426":"#f5eee0",stroke:chosen?"#864426":"#4d6058","stroke-width":"1.3"}));
-      svg.append(bridge);
-      svg.append(svgNode("text",{x:textX,y:y+4,"text-anchor":textOnRight?"start":"end",fill:chosen?"#7e3e25":"#344a41","font-size":chosen?"14":"12.5","font-weight":chosen?"700":"450",stroke:"#f7f4e9","stroke-width":"3.5","paint-order":"stroke", "stroke-linejoin":"round"}, point.song));
+      row.append(bridge, svgNode("text",{x:textX,y:y+4,"text-anchor":textOnRight?"start":"end",fill:chosen?"#7e3e25":"#344a41","font-size":chosen?"14":"12.5","font-weight":chosen?"700":"450",stroke:"#f7f4e9","stroke-width":"3.5","paint-order":"stroke", "stroke-linejoin":"round"}, point.song));
+      svg.append(row);
     }
     return svg;
   }
@@ -80,6 +104,9 @@
       .eight-history .eh-name{font:600 clamp(19px,2vw,25px)/1.3 "Songti SC",SimSun,serif;letter-spacing:.04em}
       .eight-history .eh-now{font:500 13px/1.6 system-ui,sans-serif}
       .eight-history .eh-cross{font-size:14px;line-height:1.65;margin:0 0 10px}
+      .eight-history .eh-cross a{color:#365d50;text-underline-offset:3px}
+      .eight-history .eh-station{cursor:pointer}
+      .eight-history .eh-station:hover .eh-hit,.eight-history .eh-station:focus-visible .eh-hit{fill:#dce6d8}
       .eight-history figure{margin:0;padding:7px 10px 5px;border:1px solid #d7d5c5;background:#f7f4e9}
       .eight-history figure svg{display:block;width:100%;height:auto;max-height:250px;font-family:"Songti SC",SimSun,serif}
       .eight-history figcaption{padding:5px 0 1px;border-top:1px solid #dcdbce}
@@ -94,8 +121,10 @@
     figure.append(diagram(point),el("figcaption","桥位示意 · 依古图桥位转绘，横向间距已放大。"));
     const sources = el("div","","eh-sources");
     sources.append(sourceLink("地方志 · 桥名与今址",gazetteer),sourceLink("馆藏 ·《平江图》拓本",museum));
-    root.append(localStyle,names,el("p",point?point.crossing:"自北向南读桥名。打急路桥对应今天的保吉利桥。","eh-cross"),figure,sources);
+    const crossing = el("p","","eh-cross");
+    crossing.append(mentions(point?point.crossing:"自北向南读桥名。打急路桥对应今天的保吉利桥。",stationId));
+    root.append(localStyle,names,crossing,figure,sources);
     return root;
   }
-  window.EightHistory = Object.freeze({create});
+  window.EightHistory = Object.freeze({create, mentions});
 })();

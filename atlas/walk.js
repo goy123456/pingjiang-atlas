@@ -13,6 +13,7 @@
   let index = 0, p = 0, phase = 'walk', tour = false, overview = true, playing = false;
   let loaded = false, last = 0, frame = 0, contentKey = '', lastHashStep = -1, view = {};
   let flight = null, flightFrame = 0, reading = new URLSearchParams(location.search).get('view')==='history'?'history':'walk';
+  let panel=null,displayedPanel=null;
   const active = () => stations[index];
   const route = () => tour ? {...routes[active().id], ...routes[active().id].tour} : routes[active().id];
   function connector() {
@@ -46,19 +47,29 @@
     }
     return pts[0];
   }
-  function save(push=false) {
+  function pageURL() {
     const segment = Math.round(p*1000);
     const hash = overview ? '#eight' : '#walk-'+active().id+(segment || tour || phase==='link' ? '/'+(tour?'t':'')+(phase==='link'?'l':'w')+segment : '');
     const url=new URL(location.href);
     url.hash=hash;url.searchParams.delete('bridge');
     if(reading==='history')url.searchParams.set('view','history');else url.searchParams.delete('view');
-    if (location.href !== url.href) {
-      try {history[push?'pushState':'replaceState'](null,'',url.href);}
-      catch {location.hash=hash;}
-    }
+    url.searchParams.delete('map');url.searchParams.delete('photo');
+    if(panel==='bird')url.searchParams.set('map','bird');
+    else if(panel)url.searchParams.set('photo',panel);
+    return url;
+  }
+  const visitDepth=()=>history.state?.atlasDepth||0;
+  function save(push=false,fromMap=false) {
+    const url=pageURL();
+    if(location.href===url.href)return;
+    const state=push?{atlasDepth:visitDepth()+1,atlasOverlay:fromMap}:history.state;
+    history[push?'pushState':'replaceState'](state,'',url.href);
   }
   function readHash() {
-    reading=new URLSearchParams(location.search).get('view')==='history'?'history':'walk';
+    const params=new URLSearchParams(location.search);
+    reading=params.get('view')==='history'?'history':'walk';
+    const picture=params.get('photo');
+    panel=params.get('map')==='bird'?'bird':['river','arch'].includes(picture)?picture:null;
     const parsed = /^#walk-(H0[1-8])(?:\/(t?)(w|l)(\d{1,4}))?$/.exec(location.hash);
     const requested = new URLSearchParams(location.search).get('bridge');
     const key = parsed?.[1] || (!location.hash && names.includes(requested) ? requested : null);
@@ -68,48 +79,85 @@
   }
   function stop() {playing=false; cancelAnimationFrame(frame); last=0; lastHashStep=-1;}
   function fly() {flight = !motion.matches && view.camera ? {from:view.camera, at:performance.now()} : null;}
-  function openStation(i, push=true) {
+  function openStation(i, push=true, position=0) {
     if (!(i>=0 && i<stations.length)) return;
-    stop();fly();overview=false;index=i;p=0;phase='walk';tour=false;
+    stop();save();fly();panel=null;overview=false;index=i;p=position;phase='walk';tour=false;
     save(push);render();
   }
-  function showOverview() {stop();fly();overview=true;save(true);render();}
+  function showOverview(push=true) {stop();save();fly();panel=null;overview=true;reading='walk';save(push);render();focusHeading();}
+  function focusHeading() {
+    const title=$('page-title');
+    title.focus({preventScroll:true});
+    if(title.getBoundingClientRect().top<$('atlas-nav').offsetHeight)title.scrollIntoView({block:'start'});
+  }
+  function chooseStation(id,position=0) {
+    if(!overview&&active().id===id){if(panel)closePanel();return;}
+    openStation(names.indexOf(id),true,position);focusHeading();
+  }
   function seek(value) {if (!loaded || !Number.isFinite(value)) return;stop();overview=false;p=clamp(value);save();render();}
   function text(id, value) {if ($(id).textContent!==value) $(id).textContent=value;}
   function tag(type,content,className) {const node=document.createElement(type);if (content)node.textContent=content;if(className)node.className=className;return node;}
   function link(label,url) {const node=tag('a',label);node.href=url;node.target='_blank';node.rel='noopener';return node;}
-  function inspectPhoto(which) {
-    if(playing){stop();save();render();}
+  function syncPanels() {
+    if(panel===displayedPanel)return;
+    displayedPanel=panel;
+    if(panel!=='bird'&&$('bird-dialog').open)$('bird-dialog').close();
+    if(!['river','arch'].includes(panel)&&$('photo-dialog').open)$('photo-dialog').close();
+    if(!panel)return;
+    if(panel==='bird'){if(!$('bird-dialog').open)$('bird-dialog').showModal();return;}
+    const which=panel;
     const pic=photos[which];$('dialog-image').src='media/'+pic.file;$('dialog-image').alt=pic.title;
     text('dialog-title',pic.title);text('dialog-caption',pic.caption);
     $('dialog-source').href=pic.source;$('dialog-licence').href=pic.licenceUrl;text('dialog-licence',pic.licence);
     document.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===which)));
     if(!$('photo-dialog').open)$('photo-dialog').showModal();
   }
+  function openPanel(which) {
+    if(panel===which)return;
+    stop();save();
+    const switchPhoto=Boolean(panel && panel!=='bird' && which!=='bird');
+    panel=which;save(!switchPhoto,true);render();
+  }
+  function closePanel(){
+    if(history.state?.atlasOverlay && visitDepth()){history.back();return;}
+    panel=null;save();render();
+  }
+  function inspectPhoto(which){openPanel(which);}
+  function readerText(type, value, className) {
+    const node = tag(type, null, className);
+    node.append(window.EightHistory.mentions(value, overview ? null : active().id));
+    return node;
+  }
+  function setLinkedText(id,value){
+    const node=$(id),key=active().id+'|'+value;
+    if(node.dataset.content===key)return;
+    node.replaceChildren(window.EightHistory.mentions(value,overview?null:active().id));
+    node.dataset.content=key;
+  }
   function photo(which) {
     const fig=tag('figure'),button=tag('button',null,'plate-button'),img=tag('img'),pic=photos[which];
     img.src='media/'+pic.file;img.alt=pic.title;button.type='button';button.setAttribute('aria-label','展开实拍：'+pic.title);
     button.onclick=()=>inspectPhoto(which);button.append(img,tag('span','查看实拍 ↗','plate-open'));
-    fig.append(button,tag('figcaption',which==='arch'?'胡厢使桥 · Kevin A. McGill，2012 年摄':'从平江河望胡厢使桥 · Michael Edward Meadows 摄','photo-caption'));return fig;
+    fig.append(button,readerText('figcaption',which==='arch'?'胡厢使桥 · Kevin A. McGill，2012 年摄':'从平江河望胡厢使桥 · Michael Edward Meadows 摄','photo-caption'));return fig;
   }
   function refreshReader() {
     const st=active(), r=route();
     text('eyebrow',overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
     text('page-title',overview?'八桥水巷':st.name);
-    text('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
+    setLinkedText('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
     document.title=(overview?'八桥水巷':st.name+' · 八桥水巷')+' · 平江文化图志';
     const body=$('reader-body'), source=$('source-body');body.replaceChildren();source.replaceChildren();
     $('read-walk').setAttribute('aria-pressed',String(reading==='walk'));$('read-history').setAttribute('aria-pressed',String(reading==='history'));
     if (reading==='history') {
       body.append(window.EightHistory.create(overview?null:st.id));
     } else if (overview) {
-      body.append(photo('river'),tag('h2','在桥头辨认水路'),tag('p','六座桥从街巷横过平江河。唐家桥和朱马交桥另取一个方向，沿平江路跨过东侧的支河。'));
+      body.append(photo('river'),tag('h2','在桥头辨认水路'),readerText('p','六座桥从街巷横过平江河。唐家桥和朱马交桥另取一个方向，沿平江路跨过东侧的支河。'));
     } else {
       const where=phase==='link'?st.name+' → '+stations[index+1].name:r.start+' → '+r.end;
-      body.append(tag('h2',st.heading),tag('p',st.note),tag('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
+      body.append(tag('h2',st.heading),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
       if(st.id==='H02') body.append(photo('arch'));
       else {
-        const pair=tag('div',null,'name-pair');pair.append(tag('span','宋图桥名'),tag('strong',st.song),tag('span','今名'),tag('strong',st.name+(st.id==='H07'?'（青石桥）':'')));body.append(pair);
+        const pair=tag('div',null,'name-pair');pair.append(tag('span','宋图桥名'),readerText('strong',st.song),tag('span','今名'),readerText('strong',st.name+(st.id==='H07'?'（青石桥）':'')));body.append(pair);
       }
     }
     source.append(link(overview?'苏州市志办《平江河上的老桥》':'苏州市志办《平江河上的老桥》第 '+st.locator+' 条',guide.gazetteer));
@@ -123,7 +171,14 @@
       refs.append(link(st.id==='H02'?'查看志办所刊 1980 年代原照 ↗':'查看本站照片出处 ↗',named?'https://news.2500sz.com/doc/2022/06/09/859937.shtml':guide.gazetteer+'#:~:text='+encodeURIComponent(st.id==='H02'?'胡厢使桥（摄于80年代）':st.locator+st.name)));source.append(refs);
     }
     $('sources').open=false;
-    $('overview').hidden=overview;$('next').hidden=overview;
+    $('neighbors').hidden=overview;
+    $('overview').setAttribute('aria-current',overview&&reading==='walk'?'page':'false');
+    for(const [button,offset] of [['prev',-1],['next',1]]){
+      const target=stations[(index+offset+stations.length)%stations.length],a=$(button);
+      a.href=stationHref(target.id);a.dataset.atlasStation=target.id;
+      const previous=offset<0;
+      a.textContent=previous?(index===0?'← 末站 · ':'← 上一座 · ')+target.name:(index===7?'首站 · ':'下一座 · ')+target.name+' →';
+    }
     $('walk-options').hidden=overview;$('photo-switch').hidden=overview||st.id!=='H02'||phase==='link';
     $('arch-original').hidden=$('photo-switch').hidden;
     $('turn-entries').hidden=!overview;
@@ -136,8 +191,8 @@
     stations.forEach((st,i)=>{
       const b=tag('button');b.type='button';b.dataset.station=st.id;
       b.append(tag('small',String(i+1).padStart(2,'0')),tag('span',st.name),tag('em',st.lane));
-      b.onclick=()=>{openStation(i);if($('mapbox').getBoundingClientRect().top<0)$('mapbox').scrollIntoView({block:'start'});$('overview').focus({preventScroll:true});};$('directory').append(b);
-      const pin=tag('button');pin.append(tag('small',String(i+1).padStart(2,'0')),tag('span',st.name));pin.type='button';pin.setAttribute('aria-label','走到'+st.name);pin.onclick=()=>{openStation(i);$('overview').focus({preventScroll:true});};$('pins').append(pin);
+      b.onclick=()=>chooseStation(st.id);$('directory').append(b);
+      const pin=tag('button');pin.append(tag('small',String(i+1).padStart(2,'0')),tag('span',st.name));pin.type='button';pin.setAttribute('aria-label','走到'+st.name);pin.onclick=()=>chooseStation(st.id);$('pins').append(pin);
       const line=document.createElementNS(NS,'path'),dot=document.createElementNS(NS,'circle');dot.setAttribute('r',2.4);$('leaders').append(line,dot);pins.push({pin,line,dot});
     });
   }
@@ -242,12 +297,19 @@
     ctx.setTransform(W/w,0,0,H/h,0,0);
     const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),camera=cameraFor(frameJunction(mapView(q,w,h),junction,w,h)),r=route();
     view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked});
+    mapLinks.update(view,{currentId:active().id,hidden:overview||!!flight});
     const caption=junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
     $('walk-caption').hidden=overview;
-    text('walk-caption',caption);
+    setLinkedText('walk-caption',caption);
     layoutPins(camera,w,h);
     text('play',playing?'暂停步行':overview?'从保吉利桥出发':p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
-    text('next',index===7?'回到起点':'下一座 →');
+    $('back').disabled=overview && reading==='walk' && !visitDepth();
+    text('back',visitDepth()?'← 返回上一页':overview?'← 返回':'← 返回全览');
+    if(!panel){
+      const here=location.hash||'#eight',birdHref='?map=bird'+(reading==='history'?'&view=history':'')+here;
+      if($('open-bird').getAttribute('href')!==birdHref)$('open-bird').setAttribute('href',birdHref);
+    }
+    syncPanels();
     const deck=routes[active().id].deck,foot=point(line,p);
     const start=line[0],end=line.at(-1);
     const stage=phase==='link'?'两桥之间':distance(foot,start)<.8?'出发':distance(foot,end)<.8?'抵达':distance(foot,routes[active().id].xy)<distance(...deck)*.58?'桥上':p<bridgeFraction()?'走向桥头':'过桥前行';
@@ -262,7 +324,7 @@
     if (p>=1) {
       if(index===7||!$('chain').checked){stop();p=1;}
       else if(phase==='walk' && connector()){phase='link';p=0;}
-      else {index++;phase='walk';p=0;tour=true;}
+      else {save();index++;phase='walk';p=0;tour=true;save(true);}
     }
     render();
     if(lastHashStep!==Math.floor(p*10)){lastHashStep=Math.floor(p*10);save();}
@@ -276,7 +338,25 @@
     else if(index===7&&p>=1)openStation(0);
     playing=true;last=0;render();frame=requestAnimationFrame(tick);
   }
-  $('play').onclick=play;$('next').onclick=()=>openStation((index+1)%stations.length);$('overview').onclick=showOverview;
+  const mapLinks=window.eightMapLinks.create($('map-links'),chooseStation);
+  function stationHref(id){return (reading==='history'?'?view=history':'')+'#walk-'+id;}
+  $('play').onclick=play;
+  $('back').onclick=()=>{if(visitDepth()){stop();save();history.back();}else showOverview(false);};
+  document.addEventListener('click',event=>{
+    const a=event.target.closest('a');
+    if(!a||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    if(a.dataset.atlasStation){
+      event.preventDefault();
+      const inHistoricalReader=reading==='history' && $('reader-body').contains(a);
+      const fraction=/\/w(\d+)$/.exec(a.hash);
+      chooseStation(a.dataset.atlasStation,fraction?clamp(Number(fraction[1])/1000):0);
+      if(inHistoricalReader)$('reader-body').querySelector('.eh-station[aria-current="location"]')?.focus();
+    }else if(a.hasAttribute('data-home')){event.preventDefault();showOverview();}
+    else if(a.id==='open-bird'){event.preventDefault();openPanel('bird');}
+    else if(a.hash==='#route-index'&&a.pathname===location.pathname){
+      event.preventDefault();$('route-index').focus({preventScroll:true});$('route-index').scrollIntoView({block:'start'});
+    }
+  });
   $('progress').oninput=()=>seek(Number($('progress').value)/1000);
   $('on-bridge').onclick=()=>{phase='walk';seek(bridgeFraction());};
   $('expose').onchange=render;$('chain').onchange=render;
@@ -285,17 +365,22 @@
     const entry=event.target.closest('a');
     if(!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
-    stop();flight=null;$('chain').checked=true;
-    history.pushState(null,'',entry.hash);
-    readHash();render();
+    stop();save();flight=null;$('chain').checked=true;
+    const url=new URL(location.href);url.hash=entry.hash;
+    history.pushState({atlasDepth:visitDepth()+1,atlasOverlay:false},'',url);readHash();render();
     $('play').focus({preventScroll:true});
   });
-  $('close-photo').onclick=()=>$('photo-dialog').close();
+  for(const [dialog,button] of [['photo-dialog','close-photo'],['bird-dialog','close-bird']]){
+    $(button).onclick=closePanel;
+    $(dialog).addEventListener('cancel',event=>{event.preventDefault();closePanel();});
+  }
   document.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>inspectPhoto(b.dataset.photo));
   for(const [button,mode] of [['read-walk','walk'],['read-history','history']]){
-    $(button).onclick=()=>{reading=mode;save();render();};
+    $(button).onclick=()=>{if(reading===mode)return;stop();save();reading=mode;save(true);render();};
   }
-  window.addEventListener('hashchange',()=>{stop();flight=null;readHash();render();});
+  function restoreLocation(){stop();flight=null;readHash();render();}
+  window.addEventListener('hashchange',restoreLocation);
+  window.addEventListener('popstate',restoreLocation);
   document.addEventListener('visibilitychange',()=>{if(document.hidden && playing){stop();save();render();}});
   new ResizeObserver(render).observe(canvas);
   const ready=(async()=>{readHash();setupStations();await window.eightScenes.ready;loaded=true;$('play').disabled=false;render();window.eightRiverView.ready.then(render);return true;})().catch(error=>{text('notice','步行地图载入失败，请刷新页面。');console.error(error);return false;});

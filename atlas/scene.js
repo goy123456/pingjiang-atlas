@@ -121,6 +121,18 @@
      if(first&&last)inlay=[first,last]}
    const d={ends:[a,b],inlay,L:Math.hypot(dx,dy),angle:Math.atan2(dy,dx),mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,isNS,wide:id==='H01'?2.25:isNS?1.40:1.28};decks.set(id,d);return d}
  function inWater(x,y){return window.eightLocalOSM.water.some(([d,k,b])=>!k&&x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&probe.isPointInPath(path(d),x,y,'evenodd'))}
+ function visibleDeck(d,screen,scale,w,h) {
+   const [a,b]=d.ends.map(point=>screen(...point)),dx=b[0]-a[0],dy=b[1]-a[1];
+   let start=0,end=1;
+   for(const [origin,delta,limit] of [[a[0],dx,w],[a[1],dy,h]]){
+     if(Math.abs(delta)<.001){if(origin<0||origin>limit)return null;continue;}
+     const near=-origin/delta,far=(limit-origin)/delta;
+     start=Math.max(start,Math.min(near,far));end=Math.min(end,Math.max(near,far));
+     if(start>=end)return null;
+   }
+   if((end-start)*Math.hypot(dx,dy)<7 || d.wide*scale<3)return null;
+   return {a:[a[0]+start*dx,a[1]+start*dy],b:[a[0]+end*dx,a[1]+end*dy],width:d.wide*scale};
+ }
  // The deck and its paving are already painted into the cartographic tile.
  // Only subtract that footprint from the local colour wash. At the angled
  // junction the two masks are successive clips, including any shared corner.
@@ -216,21 +228,27 @@
      const xx=ring.map(pt=>pt[0]),yy=ring.map(pt=>pt[1]);
      used.push([Math.min(...xx)-4,Math.min(...yy)+2,Math.max(...xx)+4,Math.max(...yy)+4]);
    }
-   function label(str,anchor,dx,dy,kind){if(!str)return;g.save();const font=kind==='bridge'?17:13;g.font=(kind==='bridge'?'600 ':'')+font+'px SimSun,serif';
+   const bridgeBoxes=new Map();
+   function label(str,anchor,dx,dy,kind,bridgeId){if(!str)return;g.save();const font=kind==='bridge'?17:13;g.font=(kind==='bridge'?'600 ':'')+font+'px SimSun,serif';
     const ww=g.measureText(str).width,px=anchor[0]+dx,py=anchor[1]+dy;
     const box=[px-ww/2-4,py-font/2-2,px+ww/2+4,py+font/2+2];
     if(box[0]>=4&&box[1]>=3&&box[2]<=w-4&&box[3]<=h-10&&!used.some(z=>z[0]<box[2]&&z[2]>box[0]&&z[1]<box[3]&&z[3]>box[1])){
-      used.push(box);labels.push(str);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.8;g.strokeStyle='#edead9';g.strokeText(str,px,py);g.fillStyle=kind==='bridge'?'#764632':'#515f50';g.fillText(str,px,py);
+      used.push(box);labels.push(str);if(bridgeId)bridgeBoxes.set(bridgeId,box);
+      g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.8;g.strokeStyle='#edead9';g.strokeText(str,px,py);g.fillStyle=kind==='bridge'?'#764632':'#515f50';g.fillText(str,px,py);
     }g.restore();}
    const bridge=screen(mx,my);
    const pairMarks=opt.pair ? window.eightJunctionMap.draw(g,{pair:opt.pair,screen,foot,walkerHeight:H,width:w,height:h,used,labels,inWater}) : [];
+   for(const mark of pairMarks){
+     const key=opt.pair.find(k=>window.eightWalkGeometry.stations[k].name.split('（')[0]===mark.name);
+     if(key)bridgeBoxes.set(key,mark.box);
+   }
    if(!overview){for(const [key,r] of [[id,station],...Object.entries(window.eightWalkGeometry.stations).filter(([k])=>k!==id)]){
      if(labels.includes(r.name.split('（')[0]))continue;
      const d=deckInfo(key,r), anchor=screen(d.mx,d.my), title=r.name.split('（')[0], before=labels.length;
-     label(title,anchor,0,-H-(key===id && archInlay?.visible ? 28 : 13),'bridge');
+     label(title,anchor,0,-H-(key===id && archInlay?.visible ? 28 : 13),'bridge',key);
      if(key===id && labels.length===before){
        for(const [dx,dy] of [[-50,-25],[52,-27],[-32,24],[34,25],[0,36]]){
-         label(title,anchor,dx,dy,'bridge');
+         label(title,anchor,dx,dy,'bridge',key);
          if(labels.length>before)break;
        }
      }
@@ -245,7 +263,12 @@
    if(!link&&!opt.pair){label(opt.start||route.start,screen(...line[0]),0,20);if((opt.start||route.start)!==(opt.end||route.end))label(opt.end||route.end,screen(...line.at(-1)),0,20);}
    }
    g.save();g.font='10px system-ui,sans-serif';g.textAlign='right';g.textBaseline='bottom';g.lineWidth=2.6;g.strokeStyle='rgba(241,239,224,.82)';g.strokeText('© OpenStreetMap contributors',w-5,h-3);g.fillStyle='#4e6358';g.fillText('© OpenStreetMap contributors',w-5,h-3);g.restore();
-   return {pairMarks,foot,worldFoot:q,deck:dd,bridge,progress:p,heading:Math.atan2(vY,vX),crossing:isNS?'north-south':'east-west',focus,span,camera:{x:cx,y:cy,span},labels,variant:opt.variant||'direct',overview,stoneSample,twinInlay,archInlay,photoVisible:Boolean(archInlay?.visible),registeredPhoto:false,basemap:sourceId};
+   const bridgeTargets=[];
+   if(!overview)for(const [key,r] of Object.entries(window.eightWalkGeometry.stations)){
+     const box=bridgeBoxes.get(key)||null,deck=visibleDeck(deckInfo(key,r),screen,s,w,h);
+     if(box||deck)bridgeTargets.push({id:key,name:r.name,box,deck});
+   }
+   return {pairMarks,bridgeTargets,foot,worldFoot:q,deck:dd,bridge,progress:p,heading:Math.atan2(vY,vX),crossing:isNS?'north-south':'east-west',focus,span,camera:{x:cx,y:cy,span},labels,variant:opt.variant||'direct',overview,stoneSample,twinInlay,archInlay,photoVisible:Boolean(archInlay?.visible),registeredPhoto:false,basemap:sourceId};
  }
  window.eightScenes={ready,draw,sourceId,credit:'© OpenStreetMap contributors · 北向上；屋面、铺地为制图示意',source:'pingjiang-modern.svg + visitor-compare sw-routes'};
 })();

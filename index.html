@@ -11,6 +11,7 @@
   <script defer src="atlas/basemap.js"></script>
   <script defer src="atlas/junction-map.js"></script>
   <script defer src="atlas/scene.js"></script>
+  <script defer src="atlas/map-links.js"></script>
   <script defer src="atlas/stations.js"></script>
   <script defer src="atlas/history.js"></script>
   <script defer src="atlas/river-view.js"></script>
@@ -19,18 +20,24 @@
 <body>
   <a class="skip" href="#route-index">跳到八桥目录</a>
   <main>
-    <header class="mast"><span class="brand">平江文化图志</span><span class="location">江苏 · 苏州</span></header>
-    <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p></section>
+    <header class="mast"><a class="brand" href="index.html#eight" data-home>平江文化图志</a><span class="location">江苏 · 苏州</span></header>
+    <nav id="atlas-nav" aria-label="地图导航">
+      <button id="back" type="button">← 返回</button>
+      <a id="overview" href="index.html#eight" data-home>八桥全览</a>
+      <a id="open-bird" href="?map=bird#eight">双桥鸟瞰图</a>
+      <a class="choose-station" href="#route-index">选桥</a>
+    </nav>
+    <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title" tabindex="-1">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p></section>
     <div class="spread">
       <section class="map-column" aria-label="步行地图">
-        <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-describedby="walk-caption" aria-label="北朝上的八桥步行地图"></canvas><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div><button id="overview" type="button" hidden>← 八桥全览</button></div>
+        <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-describedby="walk-caption" aria-label="北朝上的八桥步行地图"></canvas><div id="map-links" role="group" aria-label="近景地图选桥" hidden></div><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div></div>
         <p id="walk-caption" hidden></p>
         <div class="transport">
           <button id="play" class="primary" disabled>从保吉利桥出发</button>
           <div class="scrub"><label id="range-title" for="progress">本段进度</label><input id="progress" type="range" min="0" max="1000" value="0" disabled></div>
           <span id="overview-direction">白塔东路 <span aria-hidden="true">⟶</span> 大儒巷</span>
-          <button id="next" type="button" hidden>下一座 →</button>
         </div>
+        <nav id="neighbors" aria-label="相邻两站" hidden><a id="prev" href="#walk-H01"></a><a id="next" href="#walk-H02"></a></nav>
         <div id="walk-options" hidden>
           <button id="on-bridge" type="button">看桥上这一刻</button>
           <label><input id="chain" type="checkbox" checked>连走八桥</label>
@@ -49,14 +56,23 @@
         <details id="sources"><summary>查看资料出处</summary><div id="source-body"></div></details>
       </aside>
     </div>
-    <nav id="route-index" aria-label="八桥目录"><h2>沿途八桥</h2><div id="directory"></div></nav>
+    <nav id="route-index" aria-label="八桥目录" tabindex="-1"><h2>沿途八桥</h2><div id="directory"></div></nav>
     <footer><span>平江文化图志 · 八桥步行</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">底图 © OpenStreetMap contributors</a></footer>
     <p role="status" id="notice"></p><noscript>请启用 JavaScript 以查看步行地图。<a href="https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml">阅读八桥志书条目</a>。</noscript>
   </main>
   <dialog id="photo-dialog" aria-labelledby="dialog-title">
-    <header><h2 id="dialog-title">沿河实拍</h2><button id="close-photo" type="button">关闭</button></header>
+    <header><h2 id="dialog-title">沿河实拍</h2><button id="close-photo" type="button">← 返回地图</button></header>
     <img id="dialog-image" alt="">
     <div class="dialog-choices" role="group" aria-label="切换照片"><button data-photo="river" type="button">沿河远眺</button><button data-photo="arch" type="button">2012 年桥拱</button></div>
     <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>
+  </dialog>
+  <dialog id="bird-dialog" aria-labelledby="bird-title">
+    <header><h2 id="bird-title">双桥鸟瞰图</h2><button id="close-bird" type="button">← 返回地图</button></header>
+    <figure class="bird-plate">
+      <img loading="lazy" src="media/double-bridge-view.webp" width="1280" height="819" alt="平江河东岸的双桥。胡厢使桥横跨主河，东端的唐家桥沿平江路跨过支河。">
+      <a class="bird-h02" href="index.html#walk-H02/w800" data-atlas-station="H02">胡厢使桥</a>
+      <a class="bird-h03" href="index.html#walk-H03/w150" data-atlas-station="H03">唐家桥</a>
+    </figure>
+    <footer><p>点桥名进入步行地图。房屋和桥形为项目原创的水巷示意。</p><a href="index.html#eight" data-home>八桥全览</a></footer>
   </dialog>
 </body></html>

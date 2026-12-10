@@ -5,6 +5,34 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 
+test('人物走近桥位会出现旧照，离开会淡出，关图可回到原处', async () => {
+  const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
+  const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    await page.goto(new URL('#walk-H01/w0',home).href);
+    await page.waitForFunction(()=>window.eightWalk?.state().loaded);
+    const archive = page.locator('#nearby-history');
+    assert.equal(await archive.isVisible(),false);
+    const slider = page.locator('input[type=range]').first();
+    await slider.focus();
+    await page.keyboard.press('End');
+    await archive.waitFor({state:'visible'});
+    assert.equal(await archive.getAttribute('data-frame'),'suzhou-1945');
+    await archive.locator('img').evaluate(img=>img.decode());
+    assert.ok(await page.locator('#plate-image').isVisible());
+    const before = await page.evaluate(()=>eightWalk.state().p);
+    await archive.click();
+    await page.locator('#photo-dialog[open] #dialog-image').evaluate(img=>img.decode());
+    await page.keyboard.press('Escape');
+    await page.locator('#photo-dialog').waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>eightWalk.state().p),before);
+    await slider.focus();
+    await page.keyboard.press('Home');
+    await archive.waitFor({state:'hidden'});
+  } finally {await browser.close();}
+});
+
 test('八桥全览保留古左今右、双向拖动和八桥定位', async () => {
   const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
   const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;

@@ -15,6 +15,8 @@
   <script defer src="atlas/map-links.js"></script>
   <script defer src="atlas/stations.js"></script>
   <script defer src="atlas/walk-pictures.js"></script>
+  <script defer src="atlas/historical-frames.js"></script>
+  <script defer src="atlas/nearby-history.js"></script>
   <script defer src="atlas/history.js"></script>
   <script defer src="atlas/river-view.js"></script>
   <script defer src="atlas/compare.js"></script>
@@ -34,7 +36,14 @@
     <div class="spread">
       <section class="map-column" aria-label="步行地图">
         <div id="compare-map" aria-label="八桥古今地图对照"></div>
-        <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-describedby="walk-caption" aria-label="北朝上的八桥步行地图"></canvas><div id="map-links" role="group" aria-label="近景地图选桥" hidden></div><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div></div>
+        <div id="mapbox" class="mapbox">
+          <canvas id="map" role="img" aria-describedby="walk-caption" aria-label="北朝上的八桥步行地图"></canvas>
+          <div id="map-links" role="group" aria-label="近景地图选桥" hidden></div>
+          <div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div>
+          <button id="nearby-history" type="button" aria-haspopup="dialog" aria-controls="photo-dialog" hidden>
+            <img alt=""><span class="archive-date"></span><strong></strong>
+          </button>
+        </div>
         <p id="walk-caption" hidden></p>
         <div class="transport">
           <button id="play" class="primary" disabled>从保吉利桥出发</button>
@@ -46,7 +55,7 @@
         <div id="walk-options" hidden>
           <button id="on-bridge" type="button">看桥上这一刻</button>
           <label><input id="chain" type="checkbox" checked>连走八桥</label>
-          <label id="photo-switch" hidden><input id="expose" type="checkbox" checked>随步显影</label>
+          <label id="photo-switch" hidden><input id="expose" type="checkbox" checked>桥拱实拍显影</label>
           <button id="arch-original" type="button" hidden>看拱石原照 ↗</button>
         </div>
         <nav id="turn-entries" aria-label="直达双桥转角">
@@ -78,9 +87,12 @@
   <dialog id="photo-dialog" aria-labelledby="dialog-title">
     <header><h2 id="dialog-title">沿河实拍</h2><button id="close-photo" type="button">← 返回地图</button></header>
     <img id="dialog-image" alt="">
+    <p id="archive-load-error" hidden>旧影暂未载入，可从下方的照片出处查看原件。</p>
     <div class="dialog-choices" role="group" aria-label="切换照片"><button data-photo="river" type="button">沿河远眺</button><button data-photo="arch" type="button">2012 年桥拱</button></div>
     <div class="dialog-choices" id="station-choices" role="group" aria-label="切换本站图像" hidden><button data-photo="scene" type="button">沿途实拍</button><button data-photo="scroll" type="button">宋图局部</button></div>
+    <div class="dialog-choices" id="archive-choices" role="group" aria-label="附近的旧影" hidden><span id="archive-count"></span><button type="button" id="archive-next">下一张旧影 →</button></div>
     <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>
+    <p id="archive-sources" hidden></p>
   </dialog>
   <dialog id="bird-dialog" aria-labelledby="bird-title">
     <header><h2 id="bird-title">双桥鸟瞰图</h2><button id="close-bird" type="button">← 返回地图</button></header>

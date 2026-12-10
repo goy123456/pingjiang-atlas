@@ -17,6 +17,7 @@
   let panel=null,displayedPanel=null;
   let overviewLayout='compare',compareFocus=null,comparison=null,pendingCompare=null;
   let applyingComparison=false;
+  const historical = window.eightNearbyHistory.create($('nearby-history'),window.eightHistoricalFrames || [],openPanel,render);
   const comparing=()=>overview && overviewLayout==='compare';
   const active = () => stations[index];
   const route = () => tour ? {...routes[active().id], ...routes[active().id].tour} : routes[active().id];
@@ -68,9 +69,10 @@
   function save(push=false,fromMap=false) {
     const url=pageURL();
     const keepCamera=comparing() && comparison && !pendingCompare;
-    if(location.href===url.href && (push || !keepCamera))return;
+    if(location.href===url.href && (push || (!keepCamera && (overview || history.state?.atlasWalkP===p))))return;
     let state=push?{atlasDepth:visitDepth()+1,atlasOverlay:fromMap}:history.state;
     if(keepCamera)state={...state,atlasCompare:comparison.state()};
+    if(!overview)state={...state,atlasWalkP:p};
     history[push?'pushState':'replaceState'](state,'',url.href);
   }
   function readHash() {
@@ -84,11 +86,14 @@
     const key = parsed?.[1] || (!location.hash && names.includes(requested) ? requested : null);
     overview=!key; index=key ? names.indexOf(key) : 0; tour=!!parsed?.[2];
     const stationPicture=!overview && (picture==='scroll'||(picture==='scene' && pictures.scenes[key]));
-    panel=Object.hasOwn(photos,picture)||stationPicture?picture:null;
+    const knownPicture=Object.hasOwn(photos,picture)||stationPicture||(!overview && historical.lookup(picture));
+    panel=knownPicture?picture:null;
     if(params.get('map')==='bird')panel='bird';
     pendingCompare=comparing()?{focus:compareFocus,snapshot:history.state?.atlasCompare}:null;
     phase=parsed?.[3]==='l' && connector() ? 'link':'walk';
     p=clamp(Number(parsed?.[4] || 0)/1000);
+    const exact=history.state?.atlasWalkP;
+    if(!overview && Number.isFinite(exact) && Math.round(exact*1000)===Math.round(p*1000))p=clamp(exact);
   }
   function stop() {playing=false; cancelAnimationFrame(frame); last=0; lastHashStep=-1;}
   function fly() {flight = !motion.matches && view.camera ? {from:view.camera, at:performance.now()} : null;}
@@ -125,19 +130,41 @@
     if((!panel||panel==='bird')&&$('photo-dialog').open)$('photo-dialog').close();
     if(!panel)return;
     if(panel==='bird'){if(!$('bird-dialog').open)$('bird-dialog').showModal();return;}
-    const oldMap=panel==='scroll',st=active();
-    const pic=stationPicture?(oldMap?pictures.scroll(st):pictures.scenes[st.id]):photos[panel];
+    const oldMap=panel==='scroll',st=active(),archive=historical.lookup(panel);
+    const pic=archive || (oldMap?pictures.scroll(st):panel==='scene'?pictures.scenes[st.id]:photos[panel]);
+    $('archive-load-error').hidden=true;
+    $('dialog-image').hidden=false;
+    $('dialog-image').onerror=archive?()=>{$('archive-load-error').hidden=false;$('dialog-image').hidden=true;}:null;
     $('dialog-image').src=pic.src || 'media/'+pic.file;$('dialog-image').alt=pic.title;
-    text('dialog-title',pic.title);
-    text('dialog-caption',stationPicture?(pic.author?pic.description+' '+pic.author+' 摄于 '+pic.date+'。原照等比缩放并转为 WebP。':pic.description):pic.caption);
+    text('dialog-title',archive?pic.title+' · '+pic.date:pic.title);
+    let caption=pic.caption || pic.description;
+    if(archive)caption=[pic.caption,pic.credit].filter(Boolean).join(' ');
+    else if(stationPicture && pic.author)caption=pic.description+' '+pic.author+' 摄于 '+pic.date+'。原照等比缩放并转为 WebP。';
+    text('dialog-caption',caption);
     $('dialog-source').href=pic.source;
     $('dialog-source').target=oldMap?'_self':'_blank';
     text('dialog-source',oldMap?'在古今双图中定位 →':'照片出处 ↗');
     $('dialog-licence').hidden=!pic.licence;
-    if(pic.licence){$('dialog-licence').href=pic.licenceUrl;text('dialog-licence',pic.licence);}
+    if(pic.licence){
+      if(pic.licenceUrl)$('dialog-licence').href=pic.licenceUrl;
+      else $('dialog-licence').removeAttribute('href');
+      text('dialog-licence',pic.licence);
+    }
+    const sources=$('archive-sources');
+    sources.replaceChildren();
+    if(archive?.relatedSource)sources.append(link(archive.relatedLabel || '桥巷档案原图 ↗',archive.relatedSource));
+    if(archive?.locationSource)sources.append(link('地点出处 ↗',archive.locationSource));
+    sources.hidden=!sources.childElementCount;
     $('station-choices').hidden=!stationPicture;
     $('station-choices').querySelector('[data-photo="scene"]').hidden=!pictures.scenes[st.id];
-    document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture;
+    document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture||Boolean(archive);
+    const closeFrames=archive?historical.nearby(view.worldFoot):[];
+    const pos=closeFrames.findIndex(hit=>hit.frame===archive);
+    $('archive-choices').hidden=pos<0 || closeFrames.length<2;
+    if(!$('archive-choices').hidden){
+      text('archive-count',(pos+1)+' / '+closeFrames.length);
+      $('archive-next').onclick=()=>openPanel('archive-'+closeFrames[(pos+1)%closeFrames.length].frame.id);
+    }
     document.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===panel)));
     if(!$('photo-dialog').open)$('photo-dialog').showModal();
   }
@@ -350,6 +377,7 @@
     const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),camera=cameraFor(frameJunction(mapView(q,w,h),junction,w,h)),r=route();
     view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked});
     mapLinks.update(view,{currentId:active().id,hidden:overview||!!flight});
+    historical.show(flight?null:view,w,h,motion.matches);
     const caption=junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
     $('walk-caption').hidden=overview;
     setLinkedText('walk-caption',caption);
@@ -368,6 +396,7 @@
   }
   function drawComparison() {
     view={overview:true,comparison:true};
+    historical.show(null);
     $('walk-caption').hidden=true;
     if(comparison && !pendingCompare)return;
     applyingComparison=true;
@@ -445,6 +474,7 @@
   $('on-bridge').onclick=()=>{phase='walk';seek(bridgeFraction());};
   $('expose').onchange=render;$('chain').onchange=render;
   $('arch-original').onclick=()=>inspectPhoto('arch');
+  $('nearby-history').onfocus=()=>{if(playing){stop();save();render();}};
   $('plate-expand').onclick=()=>openPanel($('station-plate').dataset.picture);
   $('plate-scroll').onclick=()=>openPanel('scroll');
   $('dialog-source').onclick=event=>{

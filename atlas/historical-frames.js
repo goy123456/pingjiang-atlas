@@ -1,0 +1,77 @@
+// Coordinates use the walk map's local projection, shared with geometry.js.
+window.eightHistoricalFrames = [
+  {
+    id: 'suzhou-1945',
+    xy: [374.39, 372.01],
+    radius: 13,
+    title: '从空中看苏州古城',
+    date: '1945 年',
+    src: 'media/archive-suzhou-1945.webp',
+    caption: '在八桥路线北端的保吉利桥，先从空中认一认苏州。沿着航片里环绕城墙的护城河，可以辨出整座古城的轮廓。平江河与接下来的八座桥位于城内东北部。',
+    credit: '美国陆军航空军摄于 1945 年 4 月 28 日。美国国家档案馆藏，RG 373，ON 23143，TV-104。原片比例尺为 1∶58,000。',
+    source: 'https://supress.sites-pro.stanford.edu/sites/supress/files/media/file/7235_Introduction.pdf#page=13',
+    licence: '公共领域',
+    licenceUrl: 'https://www.archives.gov/research/still-pictures/permissions'
+  },
+  {
+    id: 'tang-1935',
+    xy: [405.13, 498.19],
+    radius: 11,
+    title: '胡厢使巷里的电影人唐纳',
+    date: '1935 年',
+    src: 'media/archive-tang-1935.webp',
+    caption: '胡厢使桥与唐家桥在平江路相接。附近胡厢使巷的马家墙门，是电影人唐纳的出生地。这张《电通》画报封面刊登了《都市风光》的演员合影，左列从上往下第三位是唐纳。',
+    credit: '《电通》半月画报第十期，1935 年 10 月 1 日。保留封面原貌。',
+    source: 'https://commons.wikimedia.org/wiki/File:1935年電通公司出品音樂喜劇電影《都市風光》劇組主要演員合影.png',
+    relatedSource: 'https://dfzb.suzhou.gov.cn/szdoc/szsdfz/resource/attached/20181127163457_9994.jpg',
+    relatedLabel: '看八十年代的胡厢使桥 ↗',
+    locationSource: 'https://dfzb.suzhou.gov.cn/dfzb/fzxh/200912/fcaa7c53291743898d7c6d94edf59584.shtml',
+    licence: 'CC0',
+    licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/'
+  },
+  {
+    id: 'sai-1918',
+    xy: [413.5, 598.5],
+    radius: 11,
+    title: '曾住在洪宅的赛金花',
+    date: '1918 年',
+    src: 'media/archive-sai-1918.webp',
+    caption: '通利桥西接菉葭巷。巷里从前有条小河，一座廊桥通往洪宅的后门。赛金花在苏州时曾住在这所宅子里。照片中是她和魏斯炅，1918 年摄于上海。',
+    credit: '摄影者未详，维基共享资源收录。',
+    source: 'https://commons.wikimedia.org/wiki/File:Sjh.jpg',
+    relatedSource: 'https://www.szlib.com/DR/OldPictures/Content/181',
+    relatedLabel: '苏州图书馆藏通利桥照片 ↗',
+    locationSource: 'https://dfzb.suzhou.gov.cn/dfzb/fzxh/200912/fcaa7c53291743898d7c6d94edf59584.shtml',
+    licence: '公共领域',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/File:Sjh.jpg#Licensing'
+  },
+  {
+    id: 'gu-1924',
+    xy: [429, 668.25],
+    radius: 12,
+    title: '悬桥巷里走出的顾颉刚',
+    date: '1924 年',
+    src: 'media/archive-gu-1924.webp',
+    caption: '从众安桥西端走进悬桥巷，巷里的顾家花园是历史学家顾颉刚的故居。照片中是 1924 年的顾颉刚，拍摄地点未载。',
+    credit: '摄影者未详。图片来源为北京大学图书馆，经维基共享资源收录。',
+    source: 'https://commons.wikimedia.org/wiki/File:Gu_Jiegang_in_1924.jpg',
+    relatedSource: 'https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml#:~:text=顾家花园段',
+    relatedLabel: '看九十年代顾家花园段的平江河 ↗',
+    locationSource: 'https://news.pku.edu.cn/bdrw/137-109427.htm',
+    licence: '公共领域',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/File:Gu_Jiegang_in_1924.jpg#Licensing'
+  },
+  {
+    id: 'water-gate',
+    xy: [463.7, 838.7],
+    radius: 13,
+    title: '撑篙过苏州水门',
+    date: '1890—1923 年间',
+    src: 'media/archive-water-gate.webp',
+    caption: '走过积庆桥，这段步行到大儒巷收尾。旧照里，船夫正撑篙穿过苏州城内的一座水门，两侧的石阶一直伸到水边。馆藏记录未注明水门的名字。',
+    credit: '美国国会图书馆 Carpenter Collection，馆藏影像编号 LC-USZ62-116671。摄影者未详。',
+    source: 'https://www.loc.gov/pictures/item/96514424/',
+    licence: '馆方标注无已知发表限制',
+    licenceUrl: 'https://www.loc.gov/pictures/item/96514424/'
+  }
+];

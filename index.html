@@ -1,8 +1,54 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>平江文化图志</title>
-<script>
-const walk='static/eight/eight.html',compare='static/visitor-compare.html',cover='static/water/cover.html';
-const routes={home:cover,map:'static/water/browse.html',compare,bridge:compare,garden:cover+'#garden',stage:cover+'#stage'};
-const key=location.hash.slice(1);
-location.replace(Object.hasOwn(routes,key)?routes[key]:walk+(/^walk-H0[1-8](?:\/t?[wl]\d{1,4})?$/.test(key)?location.hash:''));
-</script>
-<noscript><a href="static/eight/eight.html">八桥步行</a> · <a href="static/visitor-compare.html">古今对照</a> · <a href="static/water/cover.html">平江总图</a></noscript></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f3ea">
+  <meta name="description" content="沿苏州平江河，从保吉利桥走到积庆桥。在同一张地图上读八座桥的桥名、街巷与水系。">
+  <title>八桥水巷 · 平江文化图志</title>
+  <link rel="stylesheet" href="atlas/site.css">
+  <script defer src="atlas/geometry.js"></script>
+  <script defer src="atlas/basemap.js"></script>
+  <script defer src="atlas/scene.js"></script>
+  <script defer src="atlas/stations.js"></script>
+  <script defer src="atlas/history.js"></script>
+  <script defer src="atlas/river-view.js"></script>
+  <script defer src="atlas/walk.js"></script>
+</head>
+<body>
+  <a class="skip" href="#route-index">跳到八桥目录</a>
+  <main>
+    <header class="mast"><span class="brand">平江文化图志</span><span class="location">江苏 · 苏州</span></header>
+    <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p></section>
+    <div class="spread">
+      <section class="map-column" aria-label="步行地图">
+        <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-label="北朝上的八桥步行地图"></canvas><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div><button id="overview" type="button" hidden>← 八桥全览</button></div>
+        <div class="transport">
+          <button id="play" class="primary" disabled>从保吉利桥出发</button>
+          <div class="scrub"><label id="range-title" for="progress">本段进度</label><input id="progress" type="range" min="0" max="1000" value="0" disabled></div>
+          <span id="overview-direction">白塔东路 <span aria-hidden="true">⟶</span> 大儒巷</span>
+          <button id="next" type="button" hidden>下一座 →</button>
+        </div>
+        <div id="walk-options" hidden>
+          <button id="on-bridge" type="button">看桥上这一刻</button>
+          <label><input id="chain" type="checkbox" checked>连走八桥</label>
+          <label id="photo-switch" hidden><input id="expose" type="checkbox" checked>随步显影</label>
+        </div>
+      </section>
+      <aside class="reader" aria-label="八桥导读">
+        <div class="reader-tools" role="group" aria-label="阅读方式"><button type="button" id="read-walk" aria-pressed="true">步行札记</button><button type="button" id="read-history" aria-pressed="false">古图桥位</button></div>
+        <div id="reader-body"></div>
+        <details id="sources"><summary>查看资料出处</summary><div id="source-body"></div></details>
+      </aside>
+    </div>
+    <nav id="route-index" aria-label="八桥目录"><h2>沿途八桥</h2><div id="directory"></div></nav>
+    <footer><span>平江文化图志 · 八桥步行</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">底图 © OpenStreetMap contributors</a></footer>
+    <p role="status" id="notice"></p><noscript>请启用 JavaScript 以查看步行地图。<a href="https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml">阅读八桥志书条目</a>。</noscript>
+  </main>
+  <dialog id="photo-dialog" aria-labelledby="dialog-title">
+    <header><h2 id="dialog-title">沿河实拍</h2><button id="close-photo" type="button">关闭</button></header>
+    <img id="dialog-image" alt="">
+    <div class="dialog-choices" role="group" aria-label="切换照片"><button data-photo="river" type="button">沿河远眺</button><button data-photo="arch" type="button">2012 年桥拱</button></div>
+    <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>
+  </dialog>
+</body></html>

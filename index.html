@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="atlas/site.css">
   <script defer src="atlas/geometry.js"></script>
   <script defer src="atlas/basemap.js"></script>
+  <script defer src="atlas/junction-map.js"></script>
   <script defer src="atlas/scene.js"></script>
   <script defer src="atlas/stations.js"></script>
   <script defer src="atlas/history.js"></script>
@@ -22,7 +23,8 @@
     <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p></section>
     <div class="spread">
       <section class="map-column" aria-label="步行地图">
-        <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-label="北朝上的八桥步行地图"></canvas><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div><button id="overview" type="button" hidden>← 八桥全览</button></div>
+        <div id="mapbox" class="mapbox"><canvas id="map" role="img" aria-describedby="walk-caption" aria-label="北朝上的八桥步行地图"></canvas><div class="compass" aria-hidden="true">↑ 北</div><div id="pins" aria-label="图上选桥"><svg id="leaders" aria-hidden="true"></svg></div><button id="overview" type="button" hidden>← 八桥全览</button></div>
+        <p id="walk-caption" hidden></p>
         <div class="transport">
           <button id="play" class="primary" disabled>从保吉利桥出发</button>
           <div class="scrub"><label id="range-title" for="progress">本段进度</label><input id="progress" type="range" min="0" max="1000" value="0" disabled></div>
@@ -33,7 +35,13 @@
           <button id="on-bridge" type="button">看桥上这一刻</button>
           <label><input id="chain" type="checkbox" checked>连走八桥</label>
           <label id="photo-switch" hidden><input id="expose" type="checkbox" checked>随步显影</label>
+          <button id="arch-original" type="button" hidden>看拱石原照 ↗</button>
         </div>
+        <nav id="turn-entries" aria-label="直达双桥转角">
+          <h2>双桥转角</h2>
+          <div><a href="#walk-H02/w800">胡厢使桥 <span aria-hidden="true">→</span> 唐家桥</a>
+          <a href="#walk-H04/tl485">通利桥 <span aria-hidden="true">→</span> 朱马交桥</a></div>
+        </nav>
       </section>
       <aside class="reader" aria-label="八桥导读">
         <div class="reader-tools" role="group" aria-label="阅读方式"><button type="button" id="read-walk" aria-pressed="true">步行札记</button><button type="button" id="read-history" aria-pressed="false">古图桥位</button></div>

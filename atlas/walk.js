@@ -7,8 +7,8 @@
   const clamp = x => Math.min(1, Math.max(0,x));
   const names = stations.map(s => s.id);
   const photos = {
-    river:{file:'pingjiang-river.webp',title:'沿河远眺',caption:'从平江河望胡厢使桥，右侧是平江路。Michael Edward Meadows 摄，2025 年刊载，拍摄日期未载。裁去白边并转为 WebP，取景窗另作局部裁切。',source:guide.photoSource,licence:'CC BY 4.0',licenceUrl:'https://creativecommons.org/licenses/by/4.0/'},
-    arch:{file:'huxiangshi-2012.webp',title:'胡厢使桥的近侧拱圈',caption:'Kevin A. McGill 摄于 2012 年 1 月 4 日。原图标注平江路，编者据桥额及志办照片辨认为胡厢使桥。全幅缩小并转为 WebP，步行取景窗所用局部依同一许可共享。',source:'https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg',licence:'CC BY-SA 2.0',licenceUrl:'https://creativecommons.org/licenses/by-sa/2.0/'}
+    river:{file:'pingjiang-river.webp',title:'沿河远眺',caption:'从平江河望胡厢使桥，右侧是平江路。Michael Edward Meadows 摄，2025 年刊载，拍摄日期未载。原图裁去白边并转为 WebP。',source:guide.photoSource,licence:'CC BY 4.0',licenceUrl:'https://creativecommons.org/licenses/by/4.0/'},
+    arch:{file:'huxiangshi-2012.webp',title:'胡厢使桥的近侧拱圈',caption:'Kevin A. McGill 摄于 2012 年 1 月 4 日。原图标注平江路，编者据桥额及志办照片辨认为胡厢使桥。地图从原照裁出拱石，在桥面一侧示意立面。裁切和变形后的图像依同一许可共享。',source:'https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg',licence:'CC BY-SA 2.0',licenceUrl:'https://creativecommons.org/licenses/by-sa/2.0/'}
   };
   let index = 0, p = 0, phase = 'walk', tour = false, overview = true, playing = false;
   let loaded = false, last = 0, frame = 0, contentKey = '', lastHashStep = -1, view = {};
@@ -22,8 +22,8 @@
   const currentLine = () => phase === 'link' ? connector() : route().line;
   const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
   const length = pts => pts.slice(1).reduce((n,pt,i) => n+distance(pt,pts[i]),0);
-  function bridgeFraction() {
-    const pts=route().line, target=routes[active().id].xy;
+  const bridgeFraction=()=>fractionAlong(route().line,routes[active().id].xy);
+  function fractionAlong(pts,target) {
     let best=Infinity, bestAlong=0, traveled=0;
     for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],segment=distance(a,b);
@@ -125,6 +125,8 @@
     $('sources').open=false;
     $('overview').hidden=overview;$('next').hidden=overview;
     $('walk-options').hidden=overview;$('photo-switch').hidden=overview||st.id!=='H02'||phase==='link';
+    $('arch-original').hidden=$('photo-switch').hidden;
+    $('turn-entries').hidden=!overview;
     $('progress').disabled=overview;$('progress').parentElement.hidden=overview;$('overview-direction').hidden=!overview;
     $('directory').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(!overview&&i===index)));
   }
@@ -138,6 +140,65 @@
       const pin=tag('button');pin.append(tag('small',String(i+1).padStart(2,'0')),tag('span',st.name));pin.type='button';pin.setAttribute('aria-label','走到'+st.name);pin.onclick=()=>{openStation(i);$('overview').focus({preventScroll:true});};$('pins').append(pin);
       const line=document.createElementNS(NS,'path'),dot=document.createElementNS(NS,'circle');dot.setAttribute('r',2.4);$('leaders').append(line,dot);pins.push({pin,line,dot});
     });
+  }
+  function easeBetween(value, from, to) {
+    const t=clamp((value-from)/(to-from));
+    return t*t*(3-2*t);
+  }
+  function secondJunction(id,foot) {
+    const h4=routes.H04,h5=routes.H05;
+    const nextToPair=id==='H04'||id==='H05'||(id==='H03'&&phase==='link');
+    if(!nextToPair)return null;
+    const bend=h4.tour.line[0],mouth=h5.tour.line[0];
+    const anchors=[h4.deck[0],bend,mouth,h5.deck[1]];
+    // The camera response depends on place so it is identical at a shared endpoint.
+    let gap=Infinity;
+    for(let i=1;i<anchors.length;i++){
+      const a=anchors[i-1],b=anchors[i],dx=b[0]-a[0],dy=b[1]-a[1];
+      const along=clamp(((foot[0]-a[0])*dx+(foot[1]-a[1])*dy)/(dx*dx+dy*dy));
+      gap=Math.min(gap,distance(foot,[a[0]+along*dx,a[1]+along*dy]));
+    }
+    const weight=1-easeBetween(gap,3,14),pair=['H04','H05'];
+    if(!weight&&(id==='H03'||(id==='H05'&&phase==='link')))return null;
+    const before=pt=>p<fractionAlong(currentLine(),pt);
+    let caption;
+    if(id==='H03')caption='沿平江路向南，前方的通利桥通往菉葭巷。';
+    else if(id==='H05'){
+      if(phase==='link')caption='走下朱马交桥，沿平江路继续向南。';
+      else if(!tour&&before(mouth))caption='沿大柳枝巷向西，到平江路口转向南。';
+      else if(before(h5.deck[1]))caption='沿平江路向南，朱马交桥下是大柳枝河。';
+      else caption='下了朱马交桥，脚下仍是平江路。';
+    }else if(phase==='link'&&!tour)caption='沿平江路向南，走向朱马交桥。';
+    else if(phase==='walk'&&tour)caption=before(h4.deck[0])?'从平江路向西，过通利桥去菉葭巷。':'进入菉葭巷，随后从原桥返回。';
+    else if(before(h4.deck[1]))caption=phase==='link'?'从菉葭巷折返，向东再过通利桥。':'从菉葭巷向东，过通利桥到平江路。';
+    else caption=before(bend)?'通利桥东头接平江路。':'从通利桥东头向南，走向朱马交桥。';
+    return {pair,weight,caption};
+  }
+  function junctionAt(id,foot) {
+    if(overview)return null;
+    const second=secondJunction(id,foot);
+    if(second)return second;
+    if(phase!=='walk')return null;
+    const pair=['H02','H03'];
+    if(id==='H02'){
+      const weight=easeBetween(p,.42,.76);
+      if(!weight)return null;
+      return {pair,weight,caption:p<.94?'向东过平江河，前方是平江路。':'到了东桥头，向南转上唐家桥。'};
+    }
+    if(id==='H03'){
+      const weight=1-easeBetween(p,.42,.76);
+      if(!weight)return null;
+      return {pair,weight,caption:p<.07?'从胡厢使桥东端转向南。':'沿平江路向南，唐家桥下是胡厢使河。'};
+    }
+    return null;
+  }
+  function frameJunction(base,junction,w,h) {
+    if(!junction)return base;
+    const [a,b]=junction.pair.map(id=>routes[id].xy);
+    // Keep the north-up view steady at the turn, across station and segment changes.
+    const span=Math.max(Math.min(31,Math.max(18,w/36)),(Math.abs(b[0]-a[0])+7)*w/Math.max(80,w-72),(Math.abs(b[1]-a[1])+9)*w/Math.max(100,h-84));
+    const t=junction.weight,midX=(a[0]+b[0])/2,midY=(a[1]+b[1])/2;
+    return {x:base.x+(midX-base.x)*t,y:base.y+(midY-base.y)*t,span:base.span+(span-base.span)*t};
   }
   function mapView(q,w,h) {
     if(overview) {
@@ -179,9 +240,11 @@
     const ratio=Math.min(devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
     ctx.setTransform(W/w,0,0,H/h,0,0);
-    const line=currentLine(),q=point(line,p),camera=cameraFor(mapView(q,w,h)),r=route();
-    view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,variant:tour?'tour':'direct',photosEnabled:false});
-    view.photoVisible=window.eightRiverView.draw(ctx,{width:w,height:h,id:active().id,p,phase,overview,view,enabled:$('expose').checked});
+    const line=currentLine(),q=point(line,p),junction=junctionAt(active().id,q),camera=cameraFor(frameJunction(mapView(q,w,h),junction,w,h)),r=route();
+    view=window.eightScenes.draw(ctx,{id:active().id,width:w,height:h,line,progress:p,phase,start:r.start,end:r.end,camera,overview,pair:junction?.weight>.55?junction.pair:null,variant:tour?'tour':'direct',photosEnabled:$('expose').checked});
+    const caption=junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
+    $('walk-caption').hidden=overview;
+    text('walk-caption',caption);
     layoutPins(camera,w,h);
     text('play',playing?'暂停步行':overview?'从保吉利桥出发':p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
     text('next',index===7?'回到起点':'下一座 →');
@@ -217,6 +280,16 @@
   $('progress').oninput=()=>seek(Number($('progress').value)/1000);
   $('on-bridge').onclick=()=>{phase='walk';seek(bridgeFraction());};
   $('expose').onchange=render;$('chain').onchange=render;
+  $('arch-original').onclick=()=>inspectPhoto('arch');
+  $('turn-entries').addEventListener('click',event=>{
+    const entry=event.target.closest('a');
+    if(!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    stop();flight=null;$('chain').checked=true;
+    history.pushState(null,'',entry.hash);
+    readHash();render();
+    $('play').focus({preventScroll:true});
+  });
   $('close-photo').onclick=()=>$('photo-dialog').close();
   document.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>inspectPhoto(b.dataset.photo));
   for(const [button,mode] of [['read-walk','walk'],['read-history','history']]){

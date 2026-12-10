@@ -121,6 +121,22 @@
      if(first&&last)inlay=[first,last]}
    const d={ends:[a,b],inlay,L:Math.hypot(dx,dy),angle:Math.atan2(dy,dx),mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,isNS,wide:id==='H01'?2.25:isNS?1.40:1.28};decks.set(id,d);return d}
  function inWater(x,y){return window.eightLocalOSM.water.some(([d,k,b])=>!k&&x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&probe.isPointInPath(path(d),x,y,'evenodd'))}
+ // The deck and its paving are already painted into the cartographic tile.
+ // Only subtract that footprint from the local colour wash. At the angled
+ // junction the two masks are successive clips, including any shared corner.
+ function clipWashAtTwinDecks(g,q){
+   for(const id of ['H02','H03']){
+     const d=deckInfo(id,window.eightWalkGeometry.stations[id]);
+     if(Math.hypot(q[0]-d.mx,q[1]-d.my)>14+Math.hypot(d.L,d.wide)/2+.08)continue;
+     g.beginPath();
+     g.rect(q[0]-15,q[1]-15,30,30);
+     g.save();
+     g.translate(d.mx,d.my);g.rotate(d.angle);
+     g.rect(-d.L/2,-d.wide/2-.07,d.L,d.wide+.14);
+     g.restore();
+     g.clip('evenodd');
+   }
+ }
  function draw(g,opt){
    const {id,width:w,height:h}=opt,station=window.eightWalkGeometry?.stations?.[id];
    if(!station||!window.eightLocalOSM||!(w>0&&h>0))return null;
@@ -148,7 +164,9 @@
    halo.addColorStop(0,'rgba(74,128,119,.40)');halo.addColorStop(.53,'rgba(74,128,119,.23)');halo.addColorStop(1,'rgba(74,128,119,0)');
    const light=g.createRadialGradient(q[0],q[1],.25,q[0],q[1],10.5);
    light.addColorStop(0,'rgba(208,178,127,.39)');light.addColorStop(.62,'rgba(208,178,127,.16)');light.addColorStop(1,'rgba(208,178,127,0)');
-   g.save();g.beginPath();g.arc(...q,14,0,Math.PI*2);g.clip();g.fillStyle=halo;
+   g.save();g.beginPath();g.arc(...q,14,0,Math.PI*2);g.clip();
+   if(!overview && px>2)clipWashAtTwinDecks(g,q);
+   g.fillStyle=halo;
    const local=([,,b])=>b[0]<=q[0]+15&&b[1]<=q[1]+15&&b[2]>=q[0]-15&&b[3]>=q[1]-15;
    for(const [d,k] of window.eightLocalOSM.water.filter(local)){if(!k)g.fill(path(d),'evenodd')}
    for(const [d,k] of window.eightLocalOSM.road.filter(local)){g.strokeStyle=light;g.lineWidth=k?4.65:1.94;g.lineCap='round';g.stroke(path(d))}
@@ -171,6 +189,20 @@
        if(!layer)continue;g.save();try{const on=!!layer(g,args);if(isTwin)twinInlay||=on;else stoneSample||=on}finally{g.restore()}
      }
    }
+   const selectedDeck=deckInfo(id,station);
+   let archInlay;
+   g.save();
+   try {
+     // Grade only the photographic masonry already masked in the map layer.
+     // The dialog loads the full-colour photograph directly.
+     if(id==='H02'&&!overview&&opt.photosEnabled!==false){
+       g.filter='sepia(22%) saturate(92%) brightness(111%)';
+     }
+     archInlay=window.eightRiverView?.drawBridgeFace(g,{
+     id,p,phase:opt.phase,overview,enabled:opt.photosEnabled!==false,
+       banks:selectedDeck.inlay.map(pt=>screen(...pt)),deckWidth:selectedDeck.wide*s
+     });
+   } finally {g.restore();}
    g.save();const vX=vector[0],vY=vector[1],S=Math.abs(vY)>Math.abs(vX),im=sprites[S?'south':'east'];
    const H=overview?(w<570?18:23):clamp(s*2.15,w<570?25:34,w<570?42:54),A=Math.sin(distance*3.2)*smooth(0,.035,p)*(1-smooth(.97,1,p));
    g.translate(...foot);g.fillStyle='rgba(42,58,51,.27)';g.beginPath();g.ellipse(1,1,H*.17,H*.047,-.16,0,Math.PI*2);g.fill();
@@ -179,6 +211,11 @@
    else {g.fillStyle='#5c6657';g.fillRect(-H*.1,-H*.7,H*.2,H*.67);g.fillStyle='#a49167';g.beginPath();g.arc(0,-H*.78,H*.19,0,7);g.fill()}
    g.restore();
    const used=[[foot[0]-16,foot[1]-H-3,foot[0]+16,foot[1]+6]],labels=[];
+   if(archInlay?.visible){
+     const ring=[...archInlay.banks,...Object.values(archInlay.targets)];
+     const xx=ring.map(pt=>pt[0]),yy=ring.map(pt=>pt[1]);
+     used.push([Math.min(...xx)-4,Math.min(...yy)+2,Math.max(...xx)+4,Math.max(...yy)+4]);
+   }
    function label(str,anchor,dx,dy,kind){if(!str)return;g.save();const font=kind==='bridge'?17:13;g.font=(kind==='bridge'?'600 ':'')+font+'px SimSun,serif';
     const ww=g.measureText(str).width,px=anchor[0]+dx,py=anchor[1]+dy;
     const box=[px-ww/2-4,py-font/2-2,px+ww/2+4,py+font/2+2];
@@ -186,9 +223,11 @@
       used.push(box);labels.push(str);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.8;g.strokeStyle='#edead9';g.strokeText(str,px,py);g.fillStyle=kind==='bridge'?'#764632':'#515f50';g.fillText(str,px,py);
     }g.restore();}
    const bridge=screen(mx,my);
+   const pairMarks=opt.pair ? window.eightJunctionMap.draw(g,{pair:opt.pair,screen,foot,walkerHeight:H,width:w,height:h,used,labels,inWater}) : [];
    if(!overview){for(const [key,r] of [[id,station],...Object.entries(window.eightWalkGeometry.stations).filter(([k])=>k!==id)]){
+     if(labels.includes(r.name.split('（')[0]))continue;
      const d=deckInfo(key,r), anchor=screen(d.mx,d.my), title=r.name.split('（')[0], before=labels.length;
-     label(title,anchor,0,-H-13,'bridge');
+     label(title,anchor,0,-H-(key===id && archInlay?.visible ? 28 : 13),'bridge');
      if(key===id && labels.length===before){
        for(const [dx,dy] of [[-50,-25],[52,-27],[-32,24],[34,25],[0,36]]){
          label(title,anchor,dx,dy,'bridge');
@@ -199,14 +238,14 @@
    // For an E-W bridge look up/down its canal; for H05 look east into the
    // side channel. Reject displaced anchors (e.g. a label landing on a roof).
    const sx=isNS?1:0,sy=isNS?-.18:-1;
-   for(const step of [8.5,6.7,10.5,-8.8]){
+   if(!opt.pair)for(const step of (isNS?[8.5,6.7,10.5]:[8.5,6.7,10.5,-8.8])){
      const x=mx+step*(sx+(isNS?0:-.19)),y=my+step*sy;
-     if(inWater(x,y)){const n=labels.length;label(station.river||window.eightStations?.find(z=>z.id===id)?.cross,screen(x,y),0,0,'water');if(labels.length>n)break}
+     if(inWater(x,y)){const n=labels.length;label(station.river||window.eightGuide.stations.find(z=>z.id===id)?.river,screen(x,y),0,0,'water');if(labels.length>n)break}
    }
-   if(!link){label(opt.start||route.start,screen(...line[0]),0,20);if((opt.start||route.start)!==(opt.end||route.end))label(opt.end||route.end,screen(...line.at(-1)),0,20);}
+   if(!link&&!opt.pair){label(opt.start||route.start,screen(...line[0]),0,20);if((opt.start||route.start)!==(opt.end||route.end))label(opt.end||route.end,screen(...line.at(-1)),0,20);}
    }
    g.save();g.font='10px system-ui,sans-serif';g.textAlign='right';g.textBaseline='bottom';g.lineWidth=2.6;g.strokeStyle='rgba(241,239,224,.82)';g.strokeText('© OpenStreetMap contributors',w-5,h-3);g.fillStyle='#4e6358';g.fillText('© OpenStreetMap contributors',w-5,h-3);g.restore();
-   return {foot,worldFoot:q,deck:dd,bridge,progress:p,heading:Math.atan2(vY,vX),crossing:isNS?'north-south':'east-west',focus,span,camera:{x:cx,y:cy,span},labels,variant:opt.variant||'direct',overview,stoneSample,twinInlay,registeredPhoto:false,basemap:sourceId};
+   return {pairMarks,foot,worldFoot:q,deck:dd,bridge,progress:p,heading:Math.atan2(vY,vX),crossing:isNS?'north-south':'east-west',focus,span,camera:{x:cx,y:cy,span},labels,variant:opt.variant||'direct',overview,stoneSample,twinInlay,archInlay,photoVisible:Boolean(archInlay?.visible),registeredPhoto:false,basemap:sourceId};
  }
  window.eightScenes={ready,draw,sourceId,credit:'© OpenStreetMap contributors · 北向上；屋面、铺地为制图示意',source:'pingjiang-modern.svg + visitor-compare sw-routes'};
 })();

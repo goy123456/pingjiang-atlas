@@ -1,136 +1,90 @@
-/* H02 river view. Michael Edward Meadows, Land 14 (2025) 778, figure 4, CC BY 4.0.
-   H02 arch view. Kevin A. McGill, 4 January 2012, CC BY-SA 2.0, detail of
-   "A stone arch bridge in Pingjiang Road, Suzhou". The photographic detail is
-   shared under the same license. Neither camera view is a registered map layer. */
+/* Kevin A. McGill, 4 January 2012, "A stone arch bridge in Pingjiang Road,
+   Suzhou", CC BY-SA 2.0. The cropped, masked detail retains CC BY-SA 2.0.
+   Source coordinates refer to the full 1913 × 1380 photograph. */
 (() => {
   "use strict";
+  const source = {width:1913,height:1380,x:241,y:719,w:570,h:300};
+  const left = [298,1009], crown = [529,787], right = [744,1014];
+  const axisSpan = right[0] - left[0];
+  const tilt = (right[1] - left[1]) / axisSpan;
+  const crownRise = left[1] + tilt * (crown[0] - left[0]) - crown[1];
+  let stone = null;
 
-  const aspect = 1.76;
-  const plates = {};
-  let distantBridgeY = 0;
-  function loadPlate(name, filename) {
-    const photo = new Image();
-    return new Promise(resolve => {
-      photo.onload = () => {
-        const buffer = document.createElement("canvas");
-        buffer.width = 706;
-        buffer.height = Math.round(buffer.width / aspect);
-        const g = buffer.getContext("2d");
-        if (!g) { resolve(false); return; }
-        // The approach uses both riverbanks. The arch view includes both
-        // springings, the crown, the bridge deck and a little reflected water.
-        const river = name === "river";
-        const sourceWidth = photo.naturalWidth * (river ? 1 : .54);
-        const sourceHeight = sourceWidth / aspect;
-        const left = river ? 0 : .018 * photo.naturalWidth;
-        const top = river ? (photo.naturalHeight - sourceHeight) * .54 : .405 * photo.naturalHeight;
-        g.drawImage(photo, left, top, sourceWidth, sourceHeight, 0, 0, buffer.width, buffer.height);
-        if (river) distantBridgeY = (photo.naturalHeight * .516 - top) / sourceHeight;
-        g.globalCompositeOperation = "destination-in";
-        function feather(edge) {
-          edge.addColorStop(0, "transparent");
-          edge.addColorStop(.065, "rgba(0,0,0,.8)");
-          edge.addColorStop(.15, "#000");
-          edge.addColorStop(.85, "#000");
-          edge.addColorStop(.955, "rgba(0,0,0,.88)");
-          edge.addColorStop(1, "transparent");
-          g.fillStyle = edge;
-          g.fillRect(0, 0, buffer.width, buffer.height);
-        }
-        feather(g.createLinearGradient(0, 0, buffer.width, 0));
-        feather(g.createLinearGradient(0, 0, 0, buffer.height));
-        // A second, elliptical mask removes the four rectangular corners. The
-        // clear centre preserves the masonry/arch detail in the photograph.
-        g.scale(buffer.width / 2, buffer.height / 2);
-        const oval = g.createRadialGradient(1, 1, .66, 1, 1, 1.22);
-        oval.addColorStop(0, "#000");
-        oval.addColorStop(.50, "rgba(0,0,0,.92)");
-        oval.addColorStop(1, "transparent");
-        g.fillStyle = oval;
-        g.fillRect(0, 0, 2, 2);
-        plates[name] = buffer;
-        resolve(true);
-      };
-      photo.onerror = () => resolve(false);
-      photo.src = new URL("media/" + filename, document.baseURI).href;
-    });
-  }
-  const ready = Promise.all([
-    loadPlate("river", "pingjiang-river.webp"),
-    loadPlate("arch", "huxiangshi-2012.webp")
-  ]).then(results => results.some(Boolean));
+  const ready = new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const sheet = document.createElement("canvas");
+      const mask = document.createElement("canvas");
+      sheet.width = mask.width = source.w;
+      sheet.height = mask.height = source.h;
+      const paint = sheet.getContext("2d"), m = mask.getContext("2d");
+      if (!paint || !m) { resolve(false); return; }
+      const sx = img.naturalWidth / source.width, sy = img.naturalHeight / source.height;
+      paint.drawImage(img, source.x*sx, source.y*sy, source.w*sx, source.h*sy, 0,0,source.w,source.h);
+      // Follow the stones directly below the parapet. Return along the true
+      // opening, removing the reflected white wall, historic water and foliage.
+      m.translate(-source.x, -source.y);
+      m.filter = "blur(1.6px)";
+      m.beginPath();
+      m.moveTo(252,806);
+      m.bezierCurveTo(300,788,382,759,461,749);
+      m.bezierCurveTo(504,741,578,738,635,740);
+      m.bezierCurveTo(692,746,753,761,791,774);
+      m.lineTo(788,1014);
+      m.lineTo(744,1014);
+      m.bezierCurveTo(738,914,653,792,538,788);
+      m.bezierCurveTo(428,781,315,893,298,1009);
+      m.lineTo(264,1009);
+      m.bezierCurveTo(270,947,271,893,253,858);
+      m.closePath();
+      m.fill();
+      paint.globalCompositeOperation = "destination-in";
+      paint.drawImage(mask,0,0);
+      stone = sheet;
+      resolve(true);
+    };
+    img.onerror = () => resolve(false);
+    img.src = new URL("media/huxiangshi-2012.webp", document.baseURI).href;
+  });
 
   function smooth(from, to, value) {
-    const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
-    return t * t * (3 - 2 * t);
+    const t = Math.max(0,Math.min(1,(value-from)/(to-from)));
+    return t*t*(3-2*t);
   }
-
-  function caption(g, text, x, y, align, size) {
-    g.textAlign = align;
-    g.textBaseline = "middle";
-    g.font = "600 " + size + 'px "Microsoft YaHei", system-ui, sans-serif';
-    g.lineJoin = "round";
-    g.lineWidth = 3.4;
-    g.strokeStyle = "#faf7e9";
-    g.strokeText(text, x, y);
-    g.fillStyle = "#293d34";
-    g.fillText(text, x, y);
-  }
-
-  function draw(g, {width, height, id, p, phase, overview, view, enabled}) {
-    if (id !== "H02" || !enabled || overview || phase !== "walk" || !view?.foot) return false;
-    const river = p < .665;
-    const plate = river ? plates.river : plates.arch;
-    if (!plate) return false;
-    // Drop back to base cartography between pictures. Their viewpoints differ.
-    const strength = river
-      ? smooth(.42, .505, p) * (1 - smooth(.618, .665, p))
-      : smooth(.665, .752, p) * (1 - smooth(.90, 1, p));
-    if (strength < .005) return false;
-    const small = width < 500;
-    const w = Math.min(354, width * (small ? .59 : .42), (height / 2 - 39) * aspect);
-    if (w < 104) return false;
-    const h = w / aspect;
-    const [footX, footY] = view.foot;
-    const rightMargin = small ? 7 : 14;
-    const x = width - w - rightMargin;
-    // Keep OSM attribution, the sprite and its actual landing visible. During
-    // a camera transition the foot can cross the usual location of the view.
-    let y = height - h - 26;
-    const footInColumn = footX + 24 > x && footX - 24 < x + w;
-    if (footInColumn && footY + 12 >= y && footY - 60 < y + h + 10) {
-      y = 55;
-      if (footY + 12 >= y && footY - 60 < y + h + 10) return false;
-    }
+  function drawBridgeFace(g, {id, p, phase, overview, enabled, banks, deckWidth}) {
+    if (id !== "H02" || phase !== "walk" || overview) return null;
+    const [a,b] = banks;
+    const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy);
+    if (!(length>10)) return null;
+    const nx=-dy/length, ny=dx/length, edge=deckWidth/2;
+    // A short, oblique elevation attached to the south edge of the plan-view
+    // deck. Measured bank ends govern the span. Depth is cartographic.
+    const local = (along,below) => [
+      a[0]+along*dx+(edge+below*length)*nx,
+      a[1]+along*dy+(edge+below*length)*ny
+    ];
+    const strength=smooth(.38,.70,p)*(1-smooth(.89,1,p));
+    const visible=Boolean(enabled && stone && strength>.005);
+    const targets={left:local(0,.28), crown:local((crown[0]-left[0])/axisSpan,.04), right:local(1,.28)};
+    const state={visible,loaded:Boolean(stone),strength,targets,banks,span:length,deckWidth};
+    if (!visible) return state;
+    const kx=length/axisSpan, ky=.24*length/crownRise;
     g.save();
     try {
       g.globalAlpha *= strength;
-      g.drawImage(plate, x, y, w, h);
-      if (!river) {
-        caption(g, "桥拱 · 2012", x + w * .92, y + h + 4, "right", small ? 12 : 14);
-        return true;
-      }
-      const bx = x + w * .447, by = y + h * distantBridgeY;
-      const tx = x + w * .12, ty = y + h * .19;
+      g.translate(a[0]+nx*edge,a[1]+ny*edge);
+      g.rotate(Math.atan2(dy,dx));
+      // The travel surface and banks remain legible even on tight viewports.
       g.beginPath();
-      g.moveTo(bx - 1, by - 4);
-      g.lineTo(x + w * .31, ty + 10);
-      g.lineTo(tx, ty + 10);
-      g.strokeStyle = "#4b5042";
-      g.lineWidth = 2.6;
-      g.stroke();
-      g.strokeStyle = "#fff9e6";
-      g.lineWidth = 1.1;
-      g.stroke();
-      g.beginPath();
-      g.arc(bx, by, small ? 3.5 : 4.5, 0, Math.PI * 2);
-      g.lineWidth = 1.5;
-      g.stroke();
-      caption(g, "远处的胡厢使桥", tx, ty, "left", small ? 10.5 : 12);
-      caption(g, "沿河实拍 · 右岸是平江路", x + w * .95, y + h + 4, "right", small ? 11 : 13);
+      g.rect(-.13*length,-.35,1.26*length,.34*length+1);
+      g.clip();
+      g.transform(kx, -ky*tilt, 0, ky, -kx*left[0], .28*length-ky*(left[1]-tilt*left[0]));
+      g.imageSmoothingEnabled=true;
+      g.drawImage(stone,source.x,source.y);
     } finally { g.restore(); }
-    return true;
+    return state;
   }
-
-  window.eightRiverView = Object.freeze({ready, draw});
+  // Older controllers query the visibility after rendering. Layer ordering
+  // is owned by scene.js, before drawing the walker and labels.
+  window.eightRiverView = Object.freeze({ready,drawBridgeFace,draw:(_g,{view})=>Boolean(view?.photoVisible)});
 })();

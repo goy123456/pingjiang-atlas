@@ -49,6 +49,10 @@ test('人物走近桥位会出现旧照，离开会淡出，关图可回到原�
     await full.evaluate(img=>img.decode());
     await page.locator('#close-photo').click();
     assert.equal(await slider.inputValue(),'730');
+    await page.goto(new URL('#walk-H07/tw0',home).href);
+    await page.locator('#nearby-history[data-frame="pan-gate-2012"]:enabled').waitFor({state:'visible'});
+    await page.goto(new URL('#walk-H07/tw345',home).href);
+    await page.locator('#nearby-history[data-frame="sujun-arch-2016"]:enabled').waitFor({state:'visible'});
   } finally {await browser.close();}
 });
 

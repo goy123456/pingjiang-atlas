@@ -38,7 +38,7 @@ window.eightHistoricalFrames = [
     relatedLabel: '方志里的苏军桥 ↗'
   },
   {
-    id: 'pan-gate-2012', xy: [474.599,783.727], radius: 6.5, side: 1,
+    id: 'pan-gate-2012', xy: [470.2,784.45], radius: 12, side: 1,
     date: '2012 年', title: '卫道观前潘宅门前', src: 'media/archive-pan-gate-2012.webp',
     walkNote: '这里是卫道观前。照片里的潘宅在苏军桥东偏北约 70 米。',
     caption: '沿卫道观前向东，潘宅的石库门和白墙临着石板路。照片摄于宅外，地图在巷口提示这处宅子。',

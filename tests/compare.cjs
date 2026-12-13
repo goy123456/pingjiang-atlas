@@ -151,12 +151,15 @@ test('连续步行经过相邻拍摄点时，每次显影都能清楚看满一�
       },stop,{timeout:90000});
       const ended=await page.evaluate(()=>window.endedExposures);
       assert.ok(ended.some(e=>e.frame===expected),start+' → '+stop+' '+JSON.stringify(ended));
+      const oldPhotos=ended.filter(e=>['huxiangshi-1980s','gujia-1990s'].includes(e.frame));
+      if(oldPhotos.length)assert.equal(oldPhotos.length,1,'折返时不应重复显影 '+JSON.stringify(oldPhotos));
       for(const e of ended)assert.ok(e.clear>=1500,start+' '+e.frame+' 清晰可读 '+e.clear+' ms');
     }finally{await page.close();}
   }
   try{
     await Promise.all([
-      follow('H01/l740','H02','huxiangshi-1980s'),
+      follow('H01/l740','H03','huxiangshi-1980s'),
+      follow('H06/tw0','H07','gujia-1990s'),
       follow('H06/tl720','H07','sujun-arch-2016')
     ]);
   }finally{await browser.close();}

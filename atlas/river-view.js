@@ -99,6 +99,7 @@
     if(length<7 || dx<=0)return null;
     if(!prepared)return bridgeLoading.has(huxiangshi.id)?{pending:true}:null;
     const opacity=photoStrength?photoStrength(huxiangshi.id,natural):natural;
+    if(opacity===null)return null;
     const deckPx=deckWidth;
     const nx=-dy/length,ny=dx/length;
     const ox=a[0]+nx*deckPx/2, oy=a[1]+ny*deckPx/2;

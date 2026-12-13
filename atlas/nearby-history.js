@@ -120,6 +120,7 @@
       const plate=fetchPlate(frame);
       if(!plate || naturalStrength<.025){hide();return;}
       const strength=photoStrength?photoStrength(frame.id,naturalStrength):naturalStrength;
+      if(strength===null){hide();return;}
       if(frame.waterside && window.eightWatersideFrames){
         const area=window.eightWatersideFrames.draw(g,plate,frame.waterside,{screen,foot,width,height,scale,reducedMotion},strength);
         if(!area){hide();return;}

@@ -21,16 +21,26 @@
   let applyingComparison=false;
   const renderLoadedPhoto=()=>{if(!playing)render();};
   const historical = window.eightNearbyHistory.create($('nearby-history'),window.eightHistoricalFrames || [],openPanel,renderLoadedPhoto);
-  const readableStrength=.80, readingTime=2500, fadeTime=420;
+  const readableStrength=.80, readingTime=2500;
+  const riversideIds=new Set([...oldViews.values()].map(frame=>frame.id));
+  const viewed=new Set();
   let encounter=null, waitingFor=null, waitTime=0;
   const ramp=t=>{t=clamp(t);return t*t*(3-2*t);};
-  function resetReading(){encounter=null;waitingFor=null;waitTime=0;}
+  function resetReading(){encounter=null;waitingFor=null;waitTime=0;viewed.clear();}
   function beginEncounter(photo,alreadyVisible=false){
-    encounter=photo?{id:photo.id,age:alreadyVisible?fadeTime:0,clearTime:0,stage:'walking',stageTime:0}:null;
+    const fadeTime=riversideIds.has(photo?.id)?1900:420;
+    encounter=photo?{id:photo.id,fadeTime,age:alreadyVisible?fadeTime:0,clearTime:0,stage:'walking',stageTime:0}:null;
   }
   function photoStrength(id,natural){
+    // The connector crosses H02 in reverse before the proper approach.
+    // Let the full crossing tell it once. Seeking or picking a stop starts fresh.
+    if(viewed.has(id) || (playing && index===0 && phase==='link' &&
+       id===oldViews.get('H02')?.id && encounter?.id!==id))return null;
+    // The final stop rests beside the stone posts. Keep the full view there.
+    if(index===7 && id===oldViews.get('H08')?.id && !motion.matches)
+      natural=Math.max(natural,ramp((p-.57)/.21));
     if(!encounter || encounter.id!==id)return playing && !motion.matches?0:natural;
-    const e=encounter;
+    const e=encounter,{fadeTime}=e;
     if(e.stage==='fade')return e.fadeFrom*(1-ramp(e.stageTime/fadeTime));
     if(e.stage==='leaving')return 0;
     if(e.stage==='read'){
@@ -38,7 +48,11 @@
       return e.readFrom+(1-e.readFrom)*rise;
     }
     if(e.stage==='resume')return 1-(1-natural)*ramp(e.stageTime/fadeTime);
-    return motion.matches?natural:natural*ramp(e.age/fadeTime);
+    if(motion.matches)return natural;
+    // Distance can change very quickly near a turn. Rate-limit both directions
+    // from the last painted pose, never from a speculative render.
+    const target=natural*ramp(e.age/fadeTime);
+    return Math.max(e.floor??0,Math.min(e.ceiling??1,target));
   }
   const comparing=()=>overview && overviewLayout==='compare';
   const departureIndex=()=>comparing() && compareFocus ? names.indexOf(compareFocus) : 0;
@@ -550,6 +564,11 @@
     if(before?.id!==encounter?.id){beginEncounter(before);elapsed=0;}
     const e=encounter;
     if(e){
+      const {fadeTime}=e;
+      if(riversideIds.has(e.id)){
+        const delta=elapsed/2350;
+        e.floor=before.strength-delta;e.ceiling=before.strength+delta;
+      }
       e.age+=elapsed;e.stageTime+=elapsed;
       if(before.strength>=readableStrength)e.clearTime+=elapsed;
       if(e.stage==='read' && e.clearTime>=readingTime){
@@ -576,7 +595,10 @@
         render();return;
       }
     }
-    if(changed)beginEncounter(next);
+    if(changed){
+      if(e && riversideIds.has(e.id) && e.clearTime>=readingTime)viewed.add(e.id);
+      beginEncounter(next);
+    }
     if(index!==previous.index)save(true);
     if(lastHashStep!==Math.floor(p*10)){lastHashStep=Math.floor(p*10);save();}
   }

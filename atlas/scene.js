@@ -202,34 +202,34 @@
  // [x, y, frontage, roof depth, character]. Leave space at the four photo joins.
  const westBank=[
    [364,356,11,5],[367,364,8,4,'court'],[362,370,10,5,'hall'],
-   [369,385,9,4.6,'shop'],[363,391,12,4],[362,415,10,5,'court'],
-   [367,424,13,5],[371,433,9,5,'hall'],[376,442,8,5,'court'],
-   [379,451,13,6,'shop'],[381,462,9,5],[383,471,10,5,'court'],
+   [369,385,9,4.6,'shop'],[363,391,12,4],
+   [363,421,10,4,'garden'],[371,433,9,5,'hall'],[376,442,8,5,'court'],
+   [379,451,13,6,'shop'],[381,462,9,5,'wing'],[383,471,10,5,'garden'],
    [387,480,11,5],[392,489,8,5,'hall'],[387,497,11,4,'court'],
-   [394,518,8,5,'shop'],[393,526,13,5],[396,537,10,5,'court'],
+   [394,518,8,5,'shop'],[393,526,13,5,'wing'],[396,537,10,5,'garden'],
    [405,569,11,5,'hall'],[406,577,8,4],
    [413,586,12,5,'shop'],[405,599,10,4,'court'],[402,611,11,5],
-   [419,619,11,5,'hall'],[421,627,10,4,'court'],[424,637,10,5],
+   [419,619,11,5,'hall'],[421,627,10,4,'garden'],[424,637,10,5,'wing'],
    [425,646,9,5,'shop'],[428,656,11,5,'court'],[421,666,10,5],
    [414,675.6,9,3.5,'shop'],[441,720,10,4,'shop'],
-   [454,806,12,5,'court'],[458,816,9,5],
+   [451,804,9,4,'court'],[458,814,14,4,'gallery'],
    [461,825,10,5,'hall'],[452,838,12,4,'court'],[444,855,9,5,'shop']
  ];
  const eastBank=[
    [381,355,12,5],[383,365,10,6,'hall'],[385,379,11,5,'court'],
-   [388,392,9,5,'shop'],[389,400,12,5],[391,410,10,5,'court'],
-   [391,421,12,5,'hall'],[394,431,8,5],[397,441,10,5,'shop'],
-   [398,449,12,4,'court'],[401,460,9,5],[403,470,13,5,'hall'],
+   [388,392,9,5,'shop'],[389,400,12,5,'wing'],[392,409,10,5,'garden'],
+   [393,422,12,5,'hall'],[394,431,8,5,'wing'],[398,439,13,5,'gallery'],
+   [398,449,12,4,'court'],[401,460,9,5,'garden'],[403,470,13,5,'hall'],
    [405,480,9,5,'court'],[407,491,12,5,'shop'],[410,513,11,5,'court'],
-   [414,522,10,5],[414,531,12,5,'shop'],[417,540,9,4,'court'],
+   [414,522,10,5,'wing'],[414,531,12,5,'shop'],[417,540,9,4,'garden'],
    [419,550,12,5,'hall'],[422,556,8,3,'court'],[424,569,11,5,'shop'],
-   [426,579,9,5],[430,589,13,5,'court'],[429,601,9,5,'hall'],
-   [433,623,11,5,'shop'],[436,633,9,5],[438,642,12,5,'court'],
+   [426,579,9,5,'wing'],[430,589,13,5,'garden'],[429,601,9,5,'hall'],
+   [433,623,11,5,'gallery'],[436,633,9,5,'wing'],[438,642,12,5,'court'],
    [441,654,10,5,'hall'],[445,675,11,5,'shop'],[447,686,8,5],
-   [449,695,14,5,'court'],[452,705,12,5],[453,716,10,6,'hall'],
-   [457,733,11,5,'court'],[459,743,9,5,'shop'],[462,754,11,5],
-   [465,766,12,5,'court'],[468,779,10,6,'hall'],[470,796,12,5,'shop'],
-   [473,806,11,5],[474,816,10,4,'court'],[477,826,11,5,'hall'],
+   [449,695,14,5,'garden'],[452,705,12,5,'wing'],[453,716,10,6,'hall'],
+   [457,733,11,5,'court'],[459,743,13,5,'gallery'],[462,754,11,5,'garden'],
+   [465,766,12,5,'wing'],[468,779,10,6,'hall'],[470,796,12,5,'shop'],
+   [473,806,11,5,'garden'],[474,816,10,4,'wing'],[477,826,11,5,'hall'],
    [479,838,12,5,'shop'],[481,849,11,5,'court'],[483,858,10,4]
  ];
  function polygon(g,points,fill,ink,width=.055){
@@ -289,9 +289,22 @@
    stroke(g,[[0,h],[span,h]],rail?'#929081':'#475852',rail ? .15 : .22);
    g.restore();
  }
+ // Soft stains follow tile courses. Use fixed coordinates so they don't
+ // shimmer across the seams of the scrolling map.
+ function patina(g,x,y,w,h,seed){
+   const rnd=randomStream(7319+seed*517);
+   for(let k=0;k<4;k++){
+     const u=x+w*(.1+rnd()*.8),v=y+h*(.13+rnd()*.74);
+     wash(g,u,v,.65+1.62*rnd(),.42+h*.24,k%2?'#c0b88262':'#172e3659');
+     for(let j=0;j<14;j++){
+       g.fillStyle=j%2?'#c5be8175':'#62713867';
+       g.fillRect(u+(rnd()-.5)*1.95,v+(rnd()-.5)*.61,.05+rnd()*.17,.042+rnd()*.11);
+     }
+   }
+ }
  function house(g,w,d,kind,seed,tiles){
    const tall=kind==='hall',shop=kind==='shop';
-   const h=tall?3.66:shop?2.52:2.16;
+   const h=(tall?3.66:shop?2.52:2.16)+(seed%5-2)*.105;
    const eave=d*.34,peak=h+d*.6,back=h+d*.77;
    const ink='#43504a',wood='#664e3d',stone='#858472';
    const dark=['#51635f','#6e7569','#535956','#647877'][seed%4];
@@ -305,9 +318,10 @@
      const x=u*eave,y=h+(1-u)*d*.74-.58;
      polygon(g,[[x,y],[x+.19,y-.37],[x+.19,y+.08],[x,y+.45]],'#59635c');
    }
-   const bays=Math.max(3,Math.round(w/2.24)),pitch=w/bays;
+   const bays=Math.max(3,Math.round(w/(2.01+seed%4*.21))),pitch=w/bays;
+   const entrance=seed%3===1?bays-1:seed%3===2?0:Math.floor(bays/2);
    for(let i=0;i<bays;i++){
-     const x=eave+pitch*i,door=i===Math.floor((bays-1)/2);
+     const x=eave+pitch*i,door=i===entrance;
      if(shop||door||i%3!==seed%3){
        const width=pitch*(shop ? .78 : door ? .58 : .51);
        casement(g,x+(pitch-width)/2,door ? .12 : .73,width,door?1.53:.81,door);
@@ -334,6 +348,7 @@
    const shade=g.createLinearGradient(0,h,0,peak);
    shade.addColorStop(0,'#1d302bd1');shade.addColorStop(.28,'#3343332e');shade.addColorStop(1,'#ddd9bb47');
    polygon(g,near,shade);
+   g.save();g.clip();patina(g,eave,h,w,peak-h,seed);g.restore();
    for(const [x,y,over] of [[ridge,peak,.32],[eave,h,.39]]){
      const ends=[[x-over,y+.18],[x+.45,y],[x+w-.45,y],[x+w+over,y+.18]];
      stroke(g,ends,ink,.19);stroke(g,ends.map(([u,v])=>[u,v+.08]),'#aeaf9c',.065);
@@ -347,34 +362,149 @@
      stroke(g,step,ink,.12);
    }
    if(shop){
-     const x=eave+.39;
+     const x=eave+pitch*entrance+.22;
      stroke(g,[[x,h],[x,h-.7]],wood,.06);
      g.fillStyle='#aa5038';g.beginPath();g.ellipse(x,h-.54,.20,.29,0,0,Math.PI*2);g.fill();
      stroke(g,[[x,h-.84],[x,h-1.04]],'#924627',.065);
    }
  }
+ // A short white gable faces the lane while the long ridge turns back
+ // into the court. The rear room sits behind the end wall.
+ function wing(g,w,d,seed,tiles){
+   const a=3.7+seed%4*.47,h=2.1+seed%3*.28,rise=h+a*.32,depth=d*.94;
+   g.save();g.translate(a-.85,1.32);house(g,w-a+1.4,d*.71,'rear',seed,tiles);g.restore();
+   wash(g,a*.64,.1,a*1.12,1.65,'#67684f77');
+   const end=[[0,h],[a*.5,rise],[a,h]];
+   limeWall(g,0,0,a,h);
+   polygon(g,end,'#f8f4e5');
+   for(let k=0;k<2;k++){
+     const [x,y]=end[k],[u,v]=end[k+1];
+     const face=[[x,y],[u,v],[u+.4,v+depth],[x+.4,y+depth]];
+     polygon(g,face,k?'#485956':'#808b7e','#44514a');
+     g.save();g.transform(0,1,1,0,0,0);polygon(g,face.map(([a,b])=>[b,a]),tiles);g.restore();
+   }
+   stroke(g,[[a*.5,rise],[a*.5+.4,rise+depth]],'#dbcfae',.17);
+   stroke(g,end,'#3d4742',.26);
+   stroke(g,end.map(([u,v])=>[u,v-.16]),'#918e78',.085);
+   casement(g,.41,.12,1.16,1.66,true);
+   casement(g,a-1.53,.74,1.04,.77,false);
+   stroke(g,[[a*.5-.28,h+.25],[a*.5+.28,h+.25]],'#58584a',.29);
+ }
+ function bamboo(g,x,y,seed){
+   const rnd=randomStream(13501+seed*681);
+   wash(g,x,y+2.3,2.85,3.6,'#6c814974');
+   for(let i=0;i<8;i++){
+     const lean=(i-3.5)*.51,high=2.5+2.7*rnd();
+     stroke(g,[[x,y],[x+lean*.27,y+high*.47],[x+lean,y+high]],'#57653aca',.072);
+     for(let j=0;j<17;j++){
+       const s=.38+rnd()*.62,u=x+lean*s*s,v=y+high*s,dx=rnd()-.48;
+       const tip=u+dx*(1.3+rnd());
+       g.fillStyle=['#445e40cf','#657f46c9','#99a462dd'][(i+j)%3];
+       g.beginPath();g.moveTo(u,v);g.quadraticCurveTo((u+tip)/2,v+.27,tip,v-.35-rnd()*.3);
+       g.quadraticCurveTo((u+tip)/2,v+.04,u,v);g.fill();
+     }
+   }
+ }
+ // Join two returns to a shaded yard. Offset the rear edge so the enclosure
+ // narrows at the lane instead of reading as a separate strip of white wall.
+ function courtFloor(g,w,d,seed){
+   const shift=1.2+(seed%4)*.38;
+   const floor=[[0,0],[shift,d],[w+shift,d],[w,0]];
+   polygon(g,floor,'#c4bea48c');
+   g.save();g.clip();
+   for(let k=0;k<d;k+=.6){
+     const offset=shift*k/d;
+     stroke(g,[[offset,k],[w+offset,k]],'#fbf6e65c',.07);
+     for(let j=(Math.round(k/.6)%2)*.9;j<w;j+=1.8)
+       stroke(g,[[j+offset,k],[j+offset+.6*shift/d,k+.6]],'#90886442',.065);
+   }
+   wash(g,w*.34,d*.7,w*.63,d,'#61715177');
+   g.restore();
+   for(const u of [0,w]){
+     polygon(g,[[u,0],[u+shift,d],[u+shift,d+1.19],[u,1.62]],u?'#ebe5d2':'#b9b9a6','#868370');
+     stroke(g,[[u,1.62],[u+shift,d+1.19]],'#4c5f58',.17);
+   }
+ }
+ function garden(g,w,seed,tiles){
+   const x=w*(seed%2 ? .28 : .69);
+   const depth=3.3+(seed%3)*.83;
+   // Shallow, broken stone landings are part of the garden threshold.
+   for(let j=0;j<3;j++){
+     const v=-j*.43,u=x-1.15-j*.17;
+     polygon(g,[[u,v],[u+2.28,v],[u+2.12,v-.39],[u-.13,v-.39]],j===2?'#c8c0a783':'#d9d3bd','#877f6e6b');
+   }
+   courtFloor(g,w,depth,seed);
+   g.save();g.translate(1.35,depth);g.globalAlpha=.76;
+   if(seed%3===0)gardenWall(g,w);
+   else house(g,w-.36,2.86,'rear',seed,tiles);
+   g.restore();
+   wash(g,w*.54,2,w*.75,4,'#84905763');
+   bamboo(g,w-x,1.3,seed);
+   const crown=4.9+seed%4;
+   g.drawImage(foliage((seed+2)%9),x-crown*.58,1.1,crown,crown);
+   limeWall(g,0,0,w,1.45);
+   const crest=[];
+   for(let j=0;j<=24;j++)crest.push([w*j/24,1.5+.47*Math.sin(j/24*Math.PI*2+.4)**2]);
+   polygon(g,[[0,1.31],...crest,[w,1.31]],'#f3efde');
+   stroke(g,crest,'#455751',.19);
+   stroke(g,crest.map(([u,v])=>[u,v+.09]),'#929889',.08);
+   for(const u of [w-x-.94,w-x+.67])casement(g,u-.33,.55,.66,.63,false);
+   limeWall(g,x-1.22,0,2.44,2.26);
+   casement(g,x-.75,.07,1.5,1.93,true);
+   polygon(g,[[x-1.6,2.24],[x-1.19,2.92],[x+1.19,2.92],[x+1.6,2.24]],'#53625d');
+   stroke(g,[[x-1.65,2.36],[x-1.34,2.24],[x+1.34,2.24],[x+1.65,2.36]],'#303f3c',.17);
+ }
+ function gallery(g,w,seed,tiles){
+   g.save();g.translate(2,2.65);house(g,w*.64,4,'rear',seed,tiles);g.restore();
+   wash(g,w*.49,.8,w*.88,2.14,'#625b3d70');
+   const bays=seed%2?6:5;
+   g.fillStyle='#656656';g.fillRect(0,.24,w,1.93);
+   for(let j=0;j<bays;j++){
+     const x=w*j/bays;
+     g.fillStyle=j%3?'#948876':'#48584a';g.fillRect(x+.21,.48,w/bays-.42,1.38);
+     stroke(g,[[x,.14],[x,2.21]],'#513c31',.17);
+     stroke(g,[[x+.09,.14],[x+.09,2.21]],'#bb9572',.065);
+     if(j!==1)for(const y of [.43,.81])stroke(g,[[x,y],[x+w/bays,y]],'#5e4434',.12);
+   }
+   limeWall(g,0,0,w,.26);
+   const roof=[[-.26,2.21],[.56,3.65],[w-.56,3.65],[w+.26,2.21]];
+   polygon(g,roof,'#50605b','#39453c');polygon(g,roof,tiles);
+   stroke(g,[[-.39,2.38],[.4,2.13],[w-.3,2.13],[w+.39,2.38]],'#39443e',.22);
+   stroke(g,[[.41,3.64],[w-.41,3.64]],'#acac96',.12);
+ }
  function drawBanks(g,ox,oy,sz,tiles){
    for(const [side,bank] of [[-1,westBank],[1,eastBank]]){
      bank.forEach(([x,y,w,d,kind],i)=>{
        if(x<ox-38||x>ox+sz+38||y<oy-14||y>oy+sz+21)return;
-       g.save();g.transform(side,-.185*side,-.19,-1,x,y);
+       const seed=(x*17+Math.round(y*19))%97;
+       const tilt=(y===599||y===838) ? .185 : .13+(seed%6)*.023;
+       g.save();g.transform(side,-tilt*side,-.19,-1,x,y);
        // A side return connects the street facade, court and more distant roof.
        const reach=3.6+(i%4)*.93;
        wash(g,w*.76,1.5,w*1.38,5.3,'#a6986663');
-       if(i%4!==2){
-         g.save();g.translate(w+1.3,1.3+(i%3));g.globalAlpha=.45;
-         house(g,7+(i%5),d*.86,'rear',i+1,tiles);g.restore();
+       if(kind==='wing'||kind==='hall'){
+         const rear=w+3+(seed%4),r=4.5+seed%4;
+         wash(g,rear,3,r*1.8,6.5,'#79805269');
+         g.drawImage(foliage(seed%9),rear-r*.58,.45,r,r);
+         if(seed%2)bamboo(g,rear+2.1,.6,seed);
+       }
+       if(seed%5<3 && kind!=='wing'){
+         g.save();g.translate(w+.1+(seed%4)*.47,1.4+(seed%3));g.globalAlpha=.39;
+         house(g,6+(seed%7),d*.78,'rear',seed+1,tiles);g.restore();
          limeWall(g,w,0,reach,1.13);
          stroke(g,[[w,1.13],[w+reach,1.13]],'#51605a',.18);
          g.drawImage(foliage((i+5)%9),w+reach-2.9,-.2,5.7,5.7);
        }
-       if(kind==='court'){
+       if(kind==='garden')garden(g,w+1.45,seed,tiles);
+       else if(kind==='wing')wing(g,w,d,seed,tiles);
+       else if(kind==='gallery')gallery(g,w,seed,tiles);
+       else if(kind==='court'){
+         courtFloor(g,w+1.7,2.68,seed);
          g.save();g.translate(.8,2.65);g.globalAlpha=.86;
          house(g,w-.6,d*.86,'rear',i,tiles);g.restore();
-         polygon(g,[[0,0],[1.75,2.8],[1.75,4.05],[0,1.73]],'#c1beac','#726e5b');
-         stroke(g,[[0,1.73],[1.75,4.05]],'#53625a',.16);
+         if(seed%2)bamboo(g,w*.79,1,seed);
          gardenWall(g,w+1.7);
-       }else house(g,w,d,kind,i,tiles);
+       }else house(g,w,d,kind,seed,tiles);
        g.restore();
      });
    }
@@ -405,23 +535,44 @@
      stroke(g,[[d*.5-.24,h+.35],[d*.5+.24,h+.35]],'#62695e',.28);
      g.restore();return;
    }
-   const height=Math.min(d*.36,2.46),bays=Math.max(2,Math.round(w/2.24));
+   const height=Math.min(d*(.28+i%4*.046),2.65),bays=Math.max(2,Math.round(w/(2+i%3*.29)));
    g.save();g.translate(left,bottom);g.scale(1,-1);
    const slope=g.createLinearGradient(0,height,0,d);
    slope.addColorStop(0,'#243a35cc');slope.addColorStop(.43,'#3f504644');
    slope.addColorStop(1,'#e2d9b839');
    g.fillStyle=slope;g.fillRect(0,height,w,d-height);
+   patina(g,0,height+.3,w,d-height-.4,i);
    limeWall(g,0,0,w,height);
    const pitch=w/bays;
    for(let j=0;j<bays;j++){
-     const door=j===Math.floor(bays/2);
-     if(door||j%4!==i%4)casement(g,(j+.24)*pitch,door ? .1 : height*.27,pitch*.52,height*(door ? .72 : .42),door);
-     if(i%2)stroke(g,[[j*pitch,.05],[j*pitch,height]],'#675946',.1);
+     const door=j===(i%3===0?1:i%3===1?bays-2:Math.floor(bays/2));
+     if(door||j%4!==i%4)casement(g,(j+.19)*pitch,door ? .1 : height*.29,pitch*(door ? .6 : .44+i%4*.07),height*(door ? .72 : .42),door);
+     if(i%3)stroke(g,[[j*pitch,.05],[j*pitch,height]],'#675946',.1);
    }
    stroke(g,[[0,height+.2],[.45,height],[w-.45,height],[w,height+.2]],'#344741',.22);
    for(const [a,dir] of [[0,1],[w,-1]]){
      const edge=[[a,height],[a+dir*.36,d*.55],[a,d]];
      stroke(g,edge,'#3e514b',.27);stroke(g,edge,'#d2ceba',.13);
+   }
+   // A raised party wall breaks long ranks of tiles. On alternating blocks
+   // a transverse gable ends the row, with a short shadow on the adjoining roof.
+   if(w>10 && d>3.2 && !(y>670&&y<675)){
+     const u=pitch*Math.max(1,Math.floor(bays*(.28+i%4*.13)));
+     polygon(g,[[u,0],[u+.93,height],[u+.68,d],[u,d]],'#34463857');
+     stroke(g,[[u,0],[u,d]],'#e8e4d2',.29);
+     stroke(g,[[u+.12,height],[u+.12,d]],'#474f47',.095);
+     if(i%3!==0 && d>4.3){
+       const span=Math.min(w*.41,4.65),x=i%2 ? .13 : w-span-.13;
+       const tip=height+(d-height)*.56;
+       polygon(g,[[x,height],[x+span/2,tip],[x+span,height]],'#f8f2e0','#737569');
+       for(const side of [0,1]){
+         const edge=x+side*span;
+         polygon(g,[[edge,height],[x+span/2,tip],[x+span/2,d],[edge,d]],side?'#40514dba':'#a1ada184');
+       }
+       stroke(g,[[x,height],[x+span/2,tip],[x+span,height]],'#394845',.22);
+       stroke(g,[[x+span/2,tip],[x+span/2,d]],'#e4e0c9',.13);
+       stroke(g,[[x+span/2-.29,height+.32],[x+span/2+.29,height+.32]],'#555e51',.2);
+     }
    }
    g.restore();
  }
@@ -525,6 +676,20 @@
      if(roofTiles)mappedEaves(g,v,x,y,vx,vy,i);
      g.restore();
      g.save();g.clip(p);g.strokeStyle='rgba(79,92,82,.54)';g.lineWidth=.28;g.stroke(p);g.restore()});
+   if(roofTiles){
+     // Clumps of garden trees cross the party walls where the lanes narrow.
+     // Keep the image seams, towpaths and bridgeheads open.
+     for(const [x,y,r] of [[358,413,4.3],[360,395,2.7],[383,413,2.7],[402,429,3.7],
+         [404,455,2.9],[381,465,1.4],[414,515,2.7],[389,550,3.2],[428,573,2.6],
+         [422,629,2.7],[447,646,3.8],[421,689,3.6],[431,703,2.8],[439,713,2],
+         [461,701,3.5],[442,735,2.2],[436,744,3.1],[445,751,2.4],[432,758,3.2],
+         [448,761,2.2],[473,745,3.9],[463,749,3.3],[470,770,2.7],[446,779,2.9],
+         [443,800,2.3],[452,811,3.6],[482,815,2.6],[460,852,3.4]]){
+       const half=r*1.5;
+       if(x<ox-half||x>ox+sz+half||y<oy-half||y>oy+sz+half)continue;
+       g.drawImage(foliage((x+y)%9),x-half,y-half,half*2,half*2);
+     }
+   }
    if(roofTiles)willows.forEach(([x,y,s],i)=>{
      if(x>ox-6&&x<ox+sz+6&&y>oy-3&&y<oy+sz+9)willow(g,x,y,s,i);
    });

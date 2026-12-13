@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f6f3ea">
   <meta name="description" content="沿苏州平江河，从保吉利桥走到积庆桥。在同一张地图上读八座桥的桥名、街巷与水系。">
   <title>八桥水巷 · 平江文化图志</title>
-  <link rel="stylesheet" href="atlas/site.css?v=d85d672ff6">
-  <link rel="stylesheet" href="atlas/compare.css">
+  <link rel="stylesheet" href="atlas/site.css?v=b86367c301">
+  <link rel="stylesheet" href="atlas/compare.css?v=4d638d9e06">
   <script defer src="atlas/geometry.js"></script>
   <script defer src="atlas/basemap.js"></script>
   <script defer src="atlas/junction-map.js"></script>
@@ -20,8 +20,8 @@
   <script defer src="atlas/nearby-history.js?v=3531b907a0"></script>
   <script defer src="atlas/history.js"></script>
   <script defer src="atlas/river-view.js?v=d4c79f5f62"></script>
-  <script defer src="atlas/compare.js"></script>
-  <script defer src="atlas/walk.js?v=fc3bb64e13"></script>
+  <script defer src="atlas/compare.js?v=545498c890"></script>
+  <script defer src="atlas/walk.js?v=2ce428adf6"></script>
 </head>
 <body>
   <a class="skip" href="#route-index">跳到八桥目录</a>
@@ -30,10 +30,11 @@
     <nav id="atlas-nav" aria-label="地图导航">
       <button id="back" type="button">← 返回</button>
       <a id="overview" href="index.html#eight" data-home>八桥全览</a>
+      <a id="archive-link" href="#old-views" hidden>沿河旧影</a>
       <a id="open-bird" href="?map=bird#eight">双桥鸟瞰图</a>
       <a class="choose-station" href="#route-index">选桥</a>
     </nav>
-    <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title" tabindex="-1">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p></section>
+    <section class="intro"><div><p id="eyebrow">平江河步行图</p><h1 id="page-title" tabindex="-1">八桥水巷</h1></div><p id="intro-copy">从白塔东路出发，沿平江河南行，在八座桥之间辨认河道与街巷。</p><div id="departure" hidden></div></section>
     <div class="spread">
       <section class="map-column" aria-label="步行地图">
         <div id="compare-map" aria-label="八桥古今地图对照"></div>
@@ -50,7 +51,6 @@
           <button id="play" class="primary" disabled>从保吉利桥出发</button>
           <div class="scrub"><label id="range-title" for="progress">本段进度</label><input id="progress" type="range" min="0" max="1000" value="0" disabled></div>
           <span id="overview-direction">白塔东路 <span aria-hidden="true">⟶</span> 大儒巷</span>
-          <a id="walk-overview" href="?layout=walk#eight" hidden>步行总图</a>
         </div>
         <nav id="neighbors" aria-label="相邻两站" hidden><a id="prev" href="#walk-H01"></a><a id="next" href="#walk-H02"></a></nav>
         <div id="walk-options" hidden>
@@ -64,6 +64,7 @@
           <h2>双桥转角</h2>
           <div><a href="#walk-H02/w800">胡厢使桥 <span aria-hidden="true">→</span> 唐家桥</a>
           <a href="#walk-H04/tl485">通利桥 <span aria-hidden="true">→</span> 朱马交桥</a></div>
+          <a id="walk-overview" href="?layout=walk#eight" hidden>步行总图</a>
         </nav>
       </section>
       <div class="reading-column">
@@ -82,6 +83,10 @@
       </aside>
       </div>
     </div>
+    <nav id="old-views" aria-labelledby="old-title" tabindex="-1" hidden>
+      <div class="old-heading"><h2 id="old-title">沿河旧影</h2><span>点照片，走到旧影出现的地方</span></div>
+      <div id="old-places"></div>
+    </nav>
     <nav id="route-index" aria-label="八桥目录" tabindex="-1"><h2 id="directory-title">沿途八桥</h2><div id="directory"></div></nav>
     <footer><span>平江文化图志 · 八桥步行</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">底图 © OpenStreetMap contributors</a></footer>
     <p role="status" id="notice"></p><noscript>请启用 JavaScript 以查看步行地图。<a href="https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml">阅读八桥志书条目</a>。</noscript>
@@ -91,7 +96,11 @@
     <img id="dialog-image" alt="">
     <p id="archive-load-error" hidden>旧影暂未载入，可从下方的照片出处查看原件。</p>
     <div class="dialog-choices" role="group" aria-label="切换照片"><button data-photo="river" type="button">沿河远眺</button><button data-photo="arch" type="button">2012 年桥拱</button></div>
-    <div class="dialog-choices" id="station-choices" role="group" aria-label="切换本站图像" hidden><button data-photo="scene" type="button">沿途实拍</button><button data-photo="scroll" type="button">宋图局部</button></div>
+    <div class="dialog-choices" id="station-choices" role="group" aria-label="切换本站图像" hidden>
+      <button data-photo="" id="station-archive" type="button" hidden>沿河旧影</button>
+      <button data-photo="scene" type="button">本站实拍</button>
+      <button data-photo="scroll" type="button">宋图局部</button>
+    </div>
     <div class="dialog-choices" id="archive-choices" role="group" aria-label="附近的旧影" hidden><span id="archive-count"></span><button type="button" id="archive-next">下一张旧影 →</button></div>
     <details id="photo-record"><summary>照片出处</summary>
       <p id="dialog-caption"></p><p><a id="dialog-source" target="_blank" rel="noopener">照片出处 ↗</a>　<a id="dialog-licence" target="_blank" rel="noopener"></a></p>

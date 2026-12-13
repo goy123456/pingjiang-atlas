@@ -56,22 +56,30 @@
     const places=el('nav','ec-places');places.setAttribute('aria-label','在两幅地图中定位桥位');
     const foot=el('div','ec-foot'),readout=el('p','ec-readout'),walk=el('a','ec-walk');
     readout.setAttribute('aria-live','polite');
-    let selected=null,linked=true,frame=0,disposed=false;
+    let selected=null,linked=true,labels=true,frame=0,disposed=false;
     const views={},placeButtons=new Map();
     const linkControl=button('', '',()=>{linked=!linked;refreshControls();});
     linkControl.setAttribute('data-compare-link','');
-    const reset=button('','八桥全览',()=>{show(null);onSelect?.(null);});reset.setAttribute('data-compare-reset','');
+    const names=button('','桥名',()=>{labels=!labels;refreshControls();});
+    names.setAttribute('aria-label','显示桥名');
+    const reset=button('','复位',()=>{show(null);onSelect?.(null);});reset.setAttribute('data-compare-reset','');
+    reset.setAttribute('aria-label','复位到八桥全览');
     const large=button('','放大视图',async()=>{
       if(document.fullscreenElement===root){await document.exitFullscreen();return;}
       if(root.classList.contains('ec-expanded')){root.classList.remove('ec-expanded');refreshControls();resize();return;}
       try{if(!root.requestFullscreen)throw Error();await root.requestFullscreen();}
       catch{if(!container.hidden){root.classList.add('ec-expanded');refreshControls();resize();}}
     });
-    group.append(linkControl,reset,large);
-    actions.append(group,el('span','ec-help','拖动平移 · 滚轮或双指缩放'));
+    group.append(linkControl,names,reset,large);
+    actions.append(group,el('span','ec-help','拖动看两岸 · 滚轮或双指缩放'));
     foot.append(readout,walk);root.append(actions,panes,places,foot);container.append(root);
     function refreshControls() {
-      linkControl.setAttribute('aria-pressed',String(linked));linkControl.textContent=linked?'双图联动：开':'双图联动：关';
+      linkControl.setAttribute('aria-pressed',String(linked));linkControl.textContent='双图联动';
+      names.setAttribute('aria-pressed',String(labels));
+      for(const v of Object.values(views)){
+        v.markers.hidden=!labels;
+        v.lines.style.display=labels?'':'none';
+      }
       const expanded=document.fullscreenElement===root||root.classList.contains('ec-expanded');
       large.setAttribute('aria-pressed',String(expanded));large.textContent=expanded?'退出放大':'放大视图';
       for(const [id,b] of placeButtons)b.setAttribute('aria-pressed',String(id===selected));
@@ -80,7 +88,7 @@
         readout.textContent='宋图 · '+st.oldName+'　/　今名 · '+st.name;
         walk.textContent='进入'+st.name+'步行 →';walk.dataset.atlasStation=st.id;walk.href='index.html#walk-'+st.id;
       }else{
-        readout.textContent='点任一幅图的桥名，可同时定位古今桥位。';
+        readout.textContent='选一座桥，同时定位古今桥位。';
         walk.removeAttribute('data-atlas-station');walk.removeAttribute('href');
       }
     }
@@ -219,13 +227,15 @@
       for(const [key,tile] of v.tiles)if(!needed.has(key)){tile.remove();v.tiles.delete(key);}
     }
     function markers(v) {
-      const groups=[[],[]],padY=14,compact=v.w<430,step=compact?24:28;
+      const groups=[[],[]],padY=14,compact=v.w<260,step=compact?25:28;
+      v.markers.classList.toggle('ec-compact',compact);
       for(const [i,pin] of v.pins.entries()){
         const [x,y]=pixel(v,pin.st[v.key]);const visible=x>=2&&y>=2&&x<=v.w-2&&y<=v.h-2;
         pin.b.hidden=!visible;pin.dot.style.display=pin.path.style.display=visible?'':'none';if(!visible)continue;
         pin.x=x;pin.y=y;pin.word=Math.ceil(pin.name.length*(compact?12:14)+15);
         let side=[0,0,1,0,1,1,0,1][i];
-        if(side===0&&x<pin.word+16)side=1;else if(side===1&&x>v.w-pin.word-16)side=0;
+        // In a narrow pane, keep the caption on the clearer side of the river.
+        if(Math.min(x,v.w-x)<pin.word+10)side=x<v.w/2?1:0;
         groups[side].push(pin);
       }
       groups.forEach((pins,side)=>{
@@ -272,11 +282,11 @@
     }
     function state(){
       const snap=v=>({center:v.center.slice(),zoom:v.zoom});
-      return {selected,linked,ancient:snap(views.ancient),modern:snap(views.modern)};
+      return {selected,linked,labels,ancient:snap(views.ancient),modern:snap(views.modern)};
     }
     function restore(snapshot){
       if(!snapshot||!Object.values(views).every(v=>{const p=snapshot[v.key];return Array.isArray(p?.center)&&p.center.length===2&&p.center.every(Number.isFinite)&&Number.isFinite(p.zoom)&&p.zoom>0;}))return;
-      selected=byId.has(snapshot.selected)?snapshot.selected:null;linked=snapshot.linked!==false;
+      selected=byId.has(snapshot.selected)?snapshot.selected:null;linked=snapshot.linked!==false;labels=snapshot.labels!==false;
       for(const v of Object.values(views)){measure(v);v.zoom=clamp(snapshot[v.key].zoom,v.min,v.max);v.center=bound(v,snapshot[v.key].center);}
       refreshControls();schedule();
     }

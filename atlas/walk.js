@@ -3,6 +3,8 @@
   const $ = id => document.getElementById(id);
   const guide = window.eightGuide, stations = guide.stations, routes = window.eightWalkGeometry.stations;
   const pictures = window.eightWalkPictures;
+  const oldViews=new Map((window.eightHistoricalFrames || []).filter(frame=>frame.walkStation)
+    .map(frame=>[frame.walkStation,frame]));
   const canvas = $('map'), ctx = canvas.getContext('2d', {alpha:false});
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = x => Math.min(1, Math.max(0,x));
@@ -39,6 +41,7 @@
     return motion.matches?natural:natural*ramp(e.age/fadeTime);
   }
   const comparing=()=>overview && overviewLayout==='compare';
+  const departureIndex=()=>comparing() && compareFocus ? names.indexOf(compareFocus) : 0;
   const active = () => stations[index];
   const route = () => tour ? {...routes[active().id], ...routes[active().id].tour} : routes[active().id];
   function connector() {
@@ -131,9 +134,9 @@
     save(push);render();focusHeading();
   }
   function focusHeading() {
-    const title=$('page-title');
+    const title=$('page-title'),intro=title.closest('.intro');
     title.focus({preventScroll:true});
-    if(title.getBoundingClientRect().top<$('atlas-nav').offsetHeight)title.scrollIntoView({block:'start'});
+    if(intro.getBoundingClientRect().top<$('atlas-nav').offsetHeight)intro.scrollIntoView({block:'start'});
   }
   function chooseStation(id,position=0) {
     if(!overview&&active().id===id){if(panel)closePanel();return;}
@@ -145,7 +148,7 @@
   function link(label,url) {const node=tag('a',label);node.href=url;node.target='_blank';node.rel='noopener';return node;}
   function syncPanels() {
     const stationPicture=panel==='scene'||panel==='scroll';
-    const panelKey=stationPicture?active().id+'/'+panel:panel;
+    const panelKey=panel && !overview ? active().id+'/'+panel : panel;
     if(panelKey===displayedPanel)return;
     displayedPanel=panelKey;
     if(panel!=='bird'&&$('bird-dialog').open)$('bird-dialog').close();
@@ -158,14 +161,14 @@
     $('dialog-image').hidden=false;
     $('dialog-image').onerror=archive?()=>{$('archive-load-error').hidden=false;$('dialog-image').hidden=true;}:null;
     $('dialog-image').src=pic.src || 'media/'+pic.file;$('dialog-image').alt=pic.title;
-    const dateOnly=Boolean(archive);
-    text('dialog-title',archive?pic.date:pic.title);
+    const dateOnly=Boolean(archive) || panel==='scene';
+    text('dialog-title',dateOnly ? pic.date : pic.title);
     const record=$('photo-record');
     record.open=!dateOnly;
     record.classList.toggle('archival',dateOnly);
     let caption=pic.caption || pic.description;
     if(archive)caption=[pic.caption,pic.credit].filter(Boolean).join(' ');
-    else if(stationPicture && pic.author)caption=pic.description+' '+pic.author+' 摄于 '+pic.date+'。原照等比缩放并转为 WebP。';
+    else if(stationPicture && pic.author)caption=pic.title+'。'+pic.description+' '+pic.author+' 摄于 '+pic.date+'。原照等比缩放并转为 WebP。';
     text('dialog-caption',caption);
     $('dialog-source').href=pic.source;
     $('dialog-source').target=oldMap?'_self':'_blank';
@@ -181,7 +184,11 @@
     if(archive?.relatedSource)sources.append(link(archive.relatedLabel || '桥巷档案原图 ↗',archive.relatedSource));
     if(archive?.locationSource)sources.append(link('地点出处 ↗',archive.locationSource));
     sources.hidden=!sources.childElementCount;
-    $('station-choices').hidden=!stationPicture;
+    const oldView=oldViews.get(st.id);
+    const currentArchive=oldView && archive===oldView;
+    $('station-choices').hidden=!stationPicture && !currentArchive;
+    $('station-archive').hidden=!oldView;
+    $('station-archive').dataset.photo=oldView?'archive-'+oldView.id:'';
     $('station-choices').querySelector('[data-photo="scene"]').hidden=!pictures.scenes[st.id];
     document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture||dateOnly;
     const closeFrames=archive?historical.nearby(view.worldFoot):[];
@@ -192,6 +199,7 @@
       $('archive-next').onclick=()=>openPanel('archive-'+closeFrames[(pos+1)%closeFrames.length].frame.id);
     }
     document.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===panel)));
+    $('photo-dialog').scrollTop=0;
     if(!$('photo-dialog').open)$('photo-dialog').showModal();
   }
   function openPanel(which) {
@@ -257,7 +265,15 @@
     const focused=comparing() && compareFocus,st=focused?stations[names.indexOf(focused)]:active(), r=route();
     text('eyebrow',comparing()?'苏州 · 古今地图对照':overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
     text('page-title',comparing()?'八桥古今全览':overview?'八桥水巷':st.name);
-    setLinkedText('intro-copy',comparing()?'拖动任一幅地图，对看同一段平江河。':overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
+    if(comparing()){
+      text('intro-copy',focused?'第 '+(departureIndex()+1)+' 站 · '+st.name+'　'+st.lane:'白塔东路 → 大儒巷　约 3 分钟');
+      delete $('intro-copy').dataset.content;
+    }else{
+      setLinkedText('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
+    }
+    $('old-views').hidden=$('archive-link').hidden=$('departure').hidden=!comparing();
+    const playHost=comparing() ? $('departure') : document.querySelector('.transport');
+    if($('play').parentElement!==playHost)playHost.prepend($('play'));
     document.title=(overview?'八桥水巷':st.name+' · 八桥水巷')+' · 平江文化图志';
     const body=$('reader-body'), source=$('source-body');body.replaceChildren();source.replaceChildren();
     showStationPlate(st);
@@ -300,7 +316,7 @@
     $('arch-original').hidden=$('photo-switch').hidden;
     const jump=$('visit-archive');
     if(jump){
-      const stop=window.eightHistoricalFrames?.find(f=>f.walkStation===st.id);
+      const stop=oldViews.get(st.id);
       jump.hidden=overview || !stop;
       jump.onclick=stop?()=>{
         flight=null;phase='walk';
@@ -316,6 +332,16 @@
   const NS='http://www.w3.org/2000/svg';
   const pins=[];
   function setupStations() {
+    const landmarks={H02:'胡厢使桥',H04:'菉葭巷廊桥',H06:'顾家花园水阶',H08:'大儒巷石栏'};
+    for(const [id,frame] of oldViews){
+      const position=Math.round(1000*fractionAlong(routes[id].line,frame.xy));
+      const entry=tag('a'),image=tag('img');
+      entry.dataset.atlasStation=id;
+      entry.href='#walk-'+id+'/w'+position;
+      image.alt='';image.loading='lazy';image.src=frame.src;
+      entry.append(image,tag('strong',landmarks[id]||frame.title),tag('span',frame.date));
+      $('old-places').append(entry);
+    }
     stations.forEach((st,i)=>{
       const b=tag('button');b.type='button';b.dataset.station=st.id;
       b.append(tag('small',String(i+1).padStart(2,'0')),tag('span',st.name),tag('em',st.lane));
@@ -491,7 +517,8 @@
     const key=[overview,overviewLayout,compareFocus,index,phase,tour,reading].join('/');
     if(key!==contentKey){contentKey=key;refreshReader();}
     if(paired)drawComparison();else drawWalk();
-    text('play',playing?'暂停步行':overview?'从保吉利桥出发':p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
+    const departure=paired ? (compareFocus?'从这里出发':'走八桥') : '从保吉利桥出发';
+    text('play',playing?'暂停步行':overview?departure:p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
     $('back').disabled=paired && !compareFocus && reading==='walk' && !visitDepth();
     text('back',visitDepth()?'← 返回上一页':$('back').disabled?'← 返回':'← 返回全览');
     if(!panel){
@@ -561,7 +588,11 @@
   function play() {
     if(!loaded)return;
     if(playing){stop();save();render();return;}
-    if(overview)openStation(0);
+    if(overview){
+      if(comparing())$('chain').checked=true;
+      openStation(departureIndex());
+      focusHeading();
+    }
     else if(p>=1&&!$('chain').checked)seek(0);
     else if(index===7&&p>=1)openStation(0);
     const shown=historical.exposure();
@@ -581,14 +612,16 @@
     if(!a||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     if(a.dataset.atlasStation){
       event.preventDefault();
+      if($('old-places').contains(a))$('expose').checked=true;
       const inHistoricalReader=reading==='history' && $('reader-body').contains(a);
       const fraction=/\/w(\d+)$/.exec(a.hash);
       chooseStation(a.dataset.atlasStation,fraction?clamp(Number(fraction[1])/1000):0);
       if(inHistoricalReader)$('reader-body').querySelector('.eh-station[aria-current="location"]')?.focus();
     }else if(a.hasAttribute('data-home')){event.preventDefault();showOverview();}
     else if(a.id==='open-bird'){event.preventDefault();openPanel('bird');}
-    else if(a.hash==='#route-index'&&a.pathname===location.pathname){
-      event.preventDefault();$('route-index').focus({preventScroll:true});$('route-index').scrollIntoView({block:'start'});
+    else if((a.hash==='#route-index'||a.hash==='#old-views')&&a.pathname===location.pathname){
+      const nav=$(a.hash.slice(1));
+      event.preventDefault();nav.focus({preventScroll:true});nav.scrollIntoView({block:'start'});
     }
   });
   $('progress').oninput=()=>seek(Number($('progress').value)/1000);
@@ -625,6 +658,12 @@
   window.addEventListener('pagehide',()=>{if(loaded&&comparing())save();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden && playing){stop();save();render();}});
   new ResizeObserver(render).observe(canvas);
-  const ready=(async()=>{readHash();setupStations();await window.eightScenes.ready;loaded=true;$('play').disabled=false;render();window.eightRiverView.ready.then(renderLoadedPhoto);return true;})().catch(error=>{text('notice','步行地图载入失败，请刷新页面。');console.error(error);return false;});
+  const ready=(async()=>{
+    readHash();setupStations();await window.eightScenes.ready;
+    loaded=true;$('play').disabled=false;render();
+    if(location.hash==='#old-views')$('old-views').scrollIntoView({block:'start'});
+    window.eightRiverView.ready.then(renderLoadedPhoto);
+    return true;
+  })().catch(error=>{text('notice','步行地图载入失败，请刷新页面。');console.error(error);return false;});
   window.eightWalk={ready,seek,state:()=>({id:active().id,p,phase,playing,loaded,overview,tour,view,hash:location.hash})};
 })();

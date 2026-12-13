@@ -292,6 +292,7 @@
     }
     source.append(link(overview&&!focused?'苏州市志办《平江河上的老桥》':'苏州市志办《平江河上的老桥》第 '+st.locator+' 条',guide.gazetteer));
     if(comparing())source.append(tag('p','左图为项目原用的《平江图》高清扫描件，北朝上。八处桥位经图面人工核读，桥与桥之间为近似对应。今图依据 OpenStreetMap 河街数据绘制。'));
+    else source.append(tag('p',window.eightScenes.credit));
     if(overview||st.id==='H02') {
       for(const pic of Object.values(photos)){
         const credit=tag('p');credit.append(link(pic.title,pic.source),'。'+pic.caption+' ',link(pic.licence,pic.licenceUrl));source.append(credit);

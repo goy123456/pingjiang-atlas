@@ -191,11 +191,25 @@ test('八桥全览保留古左今右、双向拖动和八桥定位', async () =>
         }));
       }),'今图四角不得露底');
       const minus=map.locator('[data-compare-map="modern"] [data-compare-zoom="out"]');
-      for(let i=0;i<12 && await minus.isEnabled();i++)await minus.click();
-      await covered();
+      for(let i=0;i<12 && await minus.isEnabled();i++){
+        await minus.click();
+        await covered();
+      }
+      assert.ok(await minus.isDisabled());
+      const whole=()=>page.waitForFunction(()=>{
+        const viewport=document.querySelector('[data-compare-map="ancient"] .ec-viewport');
+        const image=viewport.querySelector('img').getBoundingClientRect();
+        const box=viewport.getBoundingClientRect();
+        return image.width>0 && image.left>=box.left-.5 && image.top>=box.top-.5 &&
+          image.right<=box.right+.5 && image.bottom<=box.bottom+.5;
+      },null,{timeout:4000});
+      await whole();
+      await map.locator('[aria-label="查看宋图全幅"]').click();
+      await whole();
       await pane('modern').press('ArrowRight');
       await covered();
       await page.setViewportSize({width:1650,height:720});
+      await whole();
       await covered();
       await page.setViewportSize({width,height:800});
       await map.locator('[data-compare-reset]').click();

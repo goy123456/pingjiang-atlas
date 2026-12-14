@@ -22,7 +22,10 @@
   const originalAngle=Math.atan2(stations[7].modern[0]-stations[0].modern[0],stations[7].modern[1]-stations[0].modern[1]);
   const assets={
     ancient:{file:'static/media/ancient-tiles-v1/overview.jpg',size:[12540,18448],angle:0,tileBase:'static/media/ancient-tiles-v1/'},
-    modern:{file:'static/media/pingjiang-modern.svg',size:[1000,1082.206623678193],angle:originalAngle}
+    // Keep all bridge and saved camera coordinates in the original street
+    // map's space. The second sheet extends that same Mercator grid.
+    modern:{file:'static/media/pingjiang-modern.svg',size:[13000,13000],origin:[-6000,-6000],
+      detail:[1000,1082.206623678193],context:'static/media/suzhou-context.svg',angle:originalAngle}
   };
   // Least-squares similarity from the original pan link. It maps free movement;
   // selecting a bridge always uses its two directly read positions.
@@ -101,7 +104,14 @@
       const panel=el('section','ec-panel');panel.dataset.compareMap=key;
       const head=el('div','ec-map-head'),toolbar=el('div','ec-zoom'),output=el('output','','100%');
       const title=ancient?'宋 · 平江图':'今 · 平江街巷';
-      head.append(el('h3','',title),toolbar);
+      const heading=el('div','ec-heading');
+      heading.append(el('h3','',title));
+      if(ancient){
+        const whole=button('ec-whole','全幅',()=>{selected=null;fitSheet();onSelect?.(null);});
+        whole.setAttribute('aria-label','查看宋图全幅');
+        heading.append(whole);
+      }
+      head.append(heading,toolbar);
       const view=el('div','ec-viewport');view.tabIndex=0;view.setAttribute('role','group');
       view.setAttribute('aria-label',title+'。方向键平移，加减键缩放，Home 回到八桥全览。');
       const stage=el('div','ec-stage'),image=el('img');image.draggable=false;image.alt='';
@@ -110,7 +120,20 @@
       const warning=el('p','ec-warning',title+'底图未能载入。');warning.hidden=true;
       const credit=el('p','ec-credit');
       if(ancient){credit.textContent='《平江图》扫描图 · 桥位据图判读';}
-      else{credit.append('街巷底图　');const a=el('a','','© OpenStreetMap contributors');a.href='https://www.openstreetmap.org/copyright';a.target='_blank';a.rel='noopener';credit.append(a);}
+      else{
+        for(const [label,url] of [['OpenFreeMap','https://openfreemap.org/'],['© OpenMapTiles','https://openmaptiles.org/'],['© OpenStreetMap contributors','https://www.openstreetmap.org/copyright']]){
+          const a=el('a','',label);a.href=url;a.target='_blank';a.rel='noopener';credit.append(a,' ');
+        }
+      }
+      if(map.context){
+        const context=el('img');context.alt='';context.draggable=false;
+        context.style.width=context.style.height='100%';
+        context.onerror=()=>{warning.textContent='周边街区底图未能载入，请刷新重试。';warning.hidden=false;};
+        stage.append(context);context.src=map.context;
+        const pct=(p,i)=>100*p[i]/map.size[i]+'%';
+        const start=times(map.origin,-1);
+        Object.assign(image.style,{left:pct(start,0),top:pct(start,1),width:pct(map.detail,0),height:pct(map.detail,1)});
+      }else image.style.width=image.style.height='100%';
       stage.append(image);view.append(stage,lines,markers);panel.append(head,view,warning,credit);panes.append(panel);
       const c=Math.cos(map.angle),s=Math.sin(map.angle);
       const extent=bbox(stations.map(st=>rotate(st[key],c,s)));
@@ -131,7 +154,7 @@
         lines.append(path,dot);markers.append(b);v.pins.push({st,b,path,dot,name});
       }
       v.ready=new Promise(resolve=>{
-        image.onload=()=>{warning.hidden=true;schedule();resolve(true);};
+        image.onload=()=>{schedule();resolve(true);};
         image.onerror=()=>{warning.hidden=false;resolve(false);};
       });
       image.src=map.file;
@@ -150,7 +173,8 @@
       v.fit=Math.min((w-Math.min(172,w*.34))/Math.max(1,x1-x0),(h-53)/Math.max(1,y1-y0));
       const [iw,ih]=v.map.size;
       const [spanX,spanY]=viewportSpan(v);
-      // When unlinked the whole historic scan is still available.
+      // Fit the entire historic sheet. The wider city map covers this scale
+      // including the corners exposed by rotation.
       v.min=v.key==='modern' ? Math.max(spanX/iw,spanY/ih)/v.fit
         : Math.min(1,Math.min(w/iw,h/ih)/v.fit);
       v.max=Math.max(8,Math.min(32,(v.key==='ancient'?2.5:13)/v.fit));
@@ -161,7 +185,10 @@
     function offset(v,p){return times(rotate(sub(p,[v.w/2,v.h/2]),v.c,-v.s),1/scale(v));}
     function bound(v,p) {
       const r=times(viewportSpan(v),.5/scale(v));
-      return p.map((x,i)=>2*r[i]>=v.map.size[i]?v.map.size[i]/2:clamp(x,r[i],v.map.size[i]-r[i]));
+      return p.map((x,i)=>{
+        const start=v.map.origin?.[i]??0,end=start+v.map.size[i];
+        return 2*r[i]>=v.map.size[i]?(start+end)/2:clamp(x,start+r[i],end-r[i]);
+      });
     }
     function cameraGesture(v,before,after,requested) {
       if(!v.w)return;
@@ -267,10 +294,9 @@
     function render() {
       frame=0;if(disposed)return;
       for(const v of Object.values(views)){
-        if(!v.w||!v.h)continue;const z=scale(v),o=pixel(v,[0,0]);
+        if(!v.w||!v.h)continue;const z=scale(v),o=pixel(v,v.map.origin||[0,0]);
         v.stage.style.width=v.map.size[0]*z+'px';v.stage.style.height=v.map.size[1]*z+'px';
         v.stage.style.transform='translate('+o[0]+'px,'+o[1]+'px) rotate('+v.map.angle+'rad)';
-        v.image.style.width='100%';v.image.style.height='100%';
         v.output.textContent=Math.round(v.zoom*100)+'%';
         const mate=views[other(v.key)];
         v.minus.disabled=v.zoom<=v.min+1e-6 || (linked&&mate.zoom<=mate.min+1e-6);
@@ -294,9 +320,24 @@
         v.center=bound(v,v.center);
       }
     }
+    function fitSheet(){
+      const {ancient,modern}=views;
+      ancient.zoom=ancient.min;
+      ancient.center=times(ancient.map.size,.5);
+      if(linked){
+        modern.zoom=ancient.zoom;
+        modern.center=add(avgM,forward(sub(ancient.center,avgA)));
+      }
+      constrain();refreshControls();schedule();
+    }
     function resize(){
       if(disposed)return;
-      if(Object.values(views).every(measure)){constrain();schedule();}
+      const v=views.ancient;
+      const whole=v.w && Math.abs(v.zoom-v.min)<1e-6;
+      if(Object.values(views).every(measure)){
+        if(whole)fitSheet();
+        else {constrain();schedule();}
+      }
     }
     function show(id=null) {
       const st=byId.get(id);selected=st?.id||null;

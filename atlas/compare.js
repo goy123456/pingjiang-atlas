@@ -137,21 +137,30 @@
       image.src=map.file;
       return v;
     }
+    // Rotate the viewport back into the source image. All four corners must
+    // stay on the sheet, with a small bleed for subpixel rasterisation.
+    function viewportSpan(v){
+      const c=Math.abs(v.c),s=Math.abs(v.s);
+      return [c*v.w+s*v.h+4,s*v.w+c*v.h+4];
+    }
     function measure(v) {
       const w=v.view.clientWidth,h=v.view.clientHeight;if(!w||!h)return false;
       v.w=w;v.h=h;
       const [x0,y0,x1,y1]=v.extent;
       v.fit=Math.min((w-Math.min(172,w*.34))/Math.max(1,x1-x0),(h-53)/Math.max(1,y1-y0));
       const [iw,ih]=v.map.size;
-      v.min=Math.min(1,Math.min(w/(Math.abs(v.c)*iw+Math.abs(v.s)*ih),h/(Math.abs(v.s)*iw+Math.abs(v.c)*ih))/v.fit);
-      v.max=Math.max(8,Math.min(32,(v.key==='ancient'?2.5:13)/v.fit));v.zoom=clamp(v.zoom,v.min,v.max);
+      const [spanX,spanY]=viewportSpan(v);
+      // When unlinked the whole historic scan is still available.
+      v.min=v.key==='modern' ? Math.max(spanX/iw,spanY/ih)/v.fit
+        : Math.min(1,Math.min(w/iw,h/ih)/v.fit);
+      v.max=Math.max(8,Math.min(32,(v.key==='ancient'?2.5:13)/v.fit));
       return true;
     }
     function scale(v){return v.fit*v.zoom;}
     function pixel(v,world){return add([v.w/2,v.h/2],times(rotate(sub(world,v.center),v.c,v.s),scale(v)));}
     function offset(v,p){return times(rotate(sub(p,[v.w/2,v.h/2]),v.c,-v.s),1/scale(v));}
     function bound(v,p) {
-      const z=scale(v),r=[(Math.abs(v.c)*v.w+Math.abs(v.s)*v.h)/(2*z),(Math.abs(v.s)*v.w+Math.abs(v.c)*v.h)/(2*z)];
+      const r=times(viewportSpan(v),.5/scale(v));
       return p.map((x,i)=>2*r[i]>=v.map.size[i]?v.map.size[i]/2:clamp(x,r[i],v.map.size[i]-r[i]));
     }
     function cameraGesture(v,before,after,requested) {
@@ -271,14 +280,31 @@
       }
     }
     function schedule(){if(!disposed&&!frame)frame=requestAnimationFrame(render);}
-    function resize(){if(disposed)return;for(const v of Object.values(views))if(measure(v))v.center=bound(v,v.center);schedule();}
+    function constrain(){
+      const {ancient,modern}=views;
+      if(linked){
+        // A change of aspect ratio may raise the minimum on just one side.
+        // Apply that change to both sheets so the relative magnification holds.
+        const factor=clamp(1,Math.max(ancient.min/ancient.zoom,modern.min/modern.zoom),
+          Math.min(ancient.max/ancient.zoom,modern.max/modern.zoom));
+        ancient.zoom*=factor;modern.zoom*=factor;
+      }
+      for(const v of Object.values(views)){
+        v.zoom=clamp(v.zoom,v.min,v.max);
+        v.center=bound(v,v.center);
+      }
+    }
+    function resize(){
+      if(disposed)return;
+      if(Object.values(views).every(measure)){constrain();schedule();}
+    }
     function show(id=null) {
       const st=byId.get(id);selected=st?.id||null;
       for(const v of Object.values(views)){
-        measure(v);v.zoom=st?clamp(3.35,v.min,v.max):1;
+        measure(v);v.zoom=st?3.35:1;
         v.center=(st?st[v.key]:v.home).slice();
       }
-      refreshControls();schedule();
+      constrain();refreshControls();schedule();
     }
     function state(){
       const snap=v=>({center:v.center.slice(),zoom:v.zoom});
@@ -287,8 +313,8 @@
     function restore(snapshot){
       if(!snapshot||!Object.values(views).every(v=>{const p=snapshot[v.key];return Array.isArray(p?.center)&&p.center.length===2&&p.center.every(Number.isFinite)&&Number.isFinite(p.zoom)&&p.zoom>0;}))return;
       selected=byId.has(snapshot.selected)?snapshot.selected:null;linked=snapshot.linked!==false;labels=snapshot.labels!==false;
-      for(const v of Object.values(views)){measure(v);v.zoom=clamp(snapshot[v.key].zoom,v.min,v.max);v.center=bound(v,snapshot[v.key].center);}
-      refreshControls();schedule();
+      for(const v of Object.values(views)){measure(v);v.zoom=snapshot[v.key].zoom;v.center=snapshot[v.key].center.slice();}
+      constrain();refreshControls();schedule();
     }
     views.ancient=buildView('ancient');views.modern=buildView('modern');
     for(const v of Object.values(views))bind(v);

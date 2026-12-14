@@ -179,6 +179,28 @@ test('八桥全览保留古左今右、双向拖动和八桥定位', async () =>
       const [old,now] = await Promise.all(['ancient','modern'].map(side=>pane(side).boundingBox()));
       assert.ok(old && now && old.x+old.width<=now.x+1 && Math.abs(old.y-now.y)<5);
       assert.ok((await state()).linked);
+      // The rotated modern sheet must cover every corner, even after zooming
+      // all the way out, dragging to a limit and resizing the paired view.
+      const covered=async()=>assert.ok(await pane('modern').evaluate(async viewport=>{
+        await new Promise(requestAnimationFrame);
+        const stage=viewport.querySelector('.ec-stage');
+        const inv=new DOMMatrix(getComputedStyle(stage).transform).inverse();
+        return [0,viewport.clientWidth].every(x=>[0,viewport.clientHeight].every(y=>{
+          const pt=inv.transformPoint({x,y});
+          return pt.x>=0 && pt.y>=0 && pt.x<=stage.offsetWidth && pt.y<=stage.offsetHeight;
+        }));
+      }),'今图四角不得露底');
+      const minus=map.locator('[data-compare-map="modern"] [data-compare-zoom="out"]');
+      for(let i=0;i<12 && await minus.isEnabled();i++)await minus.click();
+      await covered();
+      await pane('modern').press('ArrowRight');
+      await covered();
+      await page.setViewportSize({width:1650,height:720});
+      await covered();
+      await page.setViewportSize({width,height:800});
+      await map.locator('[data-compare-reset]').click();
+      await covered();
+      assert.equal(await pane('modern').locator('.ec-pin:visible').count(),8);
       for (let i=1;i<=8;i++) {
         const id='H0'+i;
         await map.locator('[data-compare-pick="'+id+'"]').click();

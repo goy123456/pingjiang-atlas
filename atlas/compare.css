@@ -9,7 +9,9 @@
 .eight-compare .ec-action-set button[aria-pressed=true]::before{content:"✓";margin-right:5px}
 .eight-compare .ec-help,.eight-compare .ec-credit{font:12px/1.5 "Microsoft YaHei",system-ui,sans-serif;color:#536558}
 .eight-compare .ec-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.5vw,24px)}
-.eight-compare .ec-panel{min-width:0}
+.eight-compare .ec-panel{min-width:0;container-type:inline-size}
+/* Leave enough height for all eight pins at the rotated map's minimum scale. */
+.eight-compare .ec-viewport{min-height:calc(63cqw + 68px)}
 .eight-compare .ec-map-head{justify-content:space-between;gap:5px;padding:0 0 8px}
 .eight-compare .ec-map-head h3{font:600 clamp(18px,2vw,25px)/1.2 "Songti SC",SimSun,serif;margin:0}
 .eight-compare .ec-zoom{gap:3px;font-size:12px;font-variant-numeric:tabular-nums}

@@ -1,21 +1,27 @@
-.eight-compare{--ec-ink:#223e35;--ec-rust:#844631;--ec-rule:#adb6a6;color:var(--ec-ink);min-width:0}
+.eight-compare{--ec-ink:var(--ink);--ec-rust:var(--rust);--ec-rule:var(--rule);color:var(--ec-ink);min-width:0}
 .eight-compare [hidden]{display:none!important}
 .eight-compare .ec-actions,.eight-compare .ec-map-head,.eight-compare .ec-zoom,.eight-compare .ec-foot,.eight-compare .ec-places{display:flex;align-items:center;gap:8px}
-.eight-compare .ec-actions{justify-content:space-between;flex-wrap:wrap;border-block:1px solid var(--ec-rule);padding:9px 0;margin-bottom:13px}
+.eight-compare .ec-actions{justify-content:space-between;flex-wrap:wrap;border-block:1px solid var(--ec-rule);padding:7px 0;margin-bottom:12px}
 .eight-compare .ec-action-set{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .eight-compare button,.eight-compare .ec-walk{font:500 14px/1.3 "Microsoft YaHei",system-ui,sans-serif;cursor:pointer;border:1px solid var(--ec-rule);border-radius:2px;background:#faf8f0;color:var(--ec-ink);padding:8px 11px;min-height:38px;touch-action:manipulation}
 .eight-compare button[aria-pressed=true],.eight-compare .ec-walk{background:#294a3e;color:#fff;border-color:#294a3e}
-.eight-compare .ec-action-set button[aria-pressed=true]{background:#e1e8de;color:#213e35;border-color:#a6b5a6}
-.eight-compare .ec-action-set button[aria-pressed=true]::before{content:"✓";margin-right:5px}
+.eight-compare .ec-action-set button{display:inline-flex;gap:6px;align-items:center;background:none;border-color:transparent;border-radius:4px;padding:6px 12px}
+.eight-compare .ec-action-set svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.eight-compare .ec-action-set button[aria-pressed=true]{background:var(--wash);color:var(--ink);border-color:#c7d6ca}
+.eight-compare .ec-action-set button:hover,.eight-compare .ec-zoom button:enabled:hover,.eight-compare .ec-whole:hover{background:#dce8dd}
 .eight-compare .ec-help,.eight-compare .ec-credit{font:12px/1.5 "Microsoft YaHei",system-ui,sans-serif;color:#536558}
 .eight-compare .ec-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.5vw,24px)}
 .eight-compare .ec-panel{min-width:0;container-type:inline-size}
 .eight-compare .ec-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:30px}
 .eight-compare .ec-whole{font-size:13px;white-space:nowrap;padding:4px 6px;min-height:30px;color:var(--ec-ink)}
 .eight-compare .ec-map-head{justify-content:space-between;gap:5px;padding:0 0 8px}
-.eight-compare .ec-map-head h3{font:600 clamp(18px,2vw,25px)/1.2 "Songti SC",SimSun,serif;margin:0}
-.eight-compare .ec-zoom{gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
-.eight-compare .ec-zoom button{font:19px/1 system-ui;min-width:36px;min-height:36px;padding:3px}
+.eight-compare .ec-map-head h3{display:flex;align-items:center;gap:9px;font:600 clamp(18px,1.55vw,23px)/1.2 var(--serif);letter-spacing:.06em;margin:0}
+.ec-era{font:500 16px/1 var(--serif);display:inline-grid;place-items:center;letter-spacing:0;color:var(--ink);border:1px solid currentColor;width:1.6em;height:1.6em;border-radius:3px}
+[data-compare-map=ancient] .ec-era{color:var(--rust)}
+.eight-compare .ec-heading .ec-whole{background:transparent;color:var(--quiet);font-size:12px;border:0;text-decoration:underline;text-underline-offset:4px}
+.eight-compare .ec-zoom{gap:2px;font-size:12px;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--rule);border-radius:4px}
+.eight-compare .ec-zoom button{font:18px/1 system-ui;min-width:36px;min-height:36px;padding:3px;border:0;background:none;border-radius:4px}
+.eight-compare .ec-zoom button:disabled{color:#81887e;cursor:default}
 .eight-compare .ec-zoom output{min-width:42px;text-align:center}
 .eight-compare .ec-viewport{position:relative;isolation:isolate;touch-action:none;overscroll-behavior:contain;overflow:hidden;height:clamp(320px,48vh,600px);height:clamp(320px,48svh,600px);border:1px solid var(--ec-rule);background:#eae8dc;cursor:grab;user-select:none}
 .eight-compare .ec-viewport.ec-drag{cursor:grabbing}
@@ -27,10 +33,18 @@
 .eight-compare .ec-pin{display:block;position:absolute;top:0;left:0;text-align:center;pointer-events:auto;min-height:24px;padding:2px 6px;white-space:nowrap;background:#f9f6eaed;border:1px solid #a8ad99;color:#334c3e;border-radius:2px;font:600 14px/1.2 "Songti SC",SimSun,serif;transform-origin:0 0}
 .eight-compare .ec-pin[aria-pressed=true]{color:white;background:#844631;border-color:#844631;z-index:1}
 .eight-compare .ec-pin:hover,.eight-compare .ec-places button:hover{border-color:var(--ec-rust)}
-.eight-compare .ec-credit{margin:5px 0 0;overflow-wrap:anywhere}
-.eight-compare .ec-places{display:grid;grid-template-columns:repeat(8,1fr);gap:0;margin:12px 0 4px;border-block:1px solid var(--ec-rule)}
-.eight-compare .ec-places button{font-size:14px;padding:5px 0;min-height:42px;background:transparent;border:0;border-radius:0}
-.eight-compare .ec-places button[aria-pressed=true]{color:var(--ec-rust);background:#eee6d8;box-shadow:inset 0 -2px var(--ec-rust)}
+.eight-compare .ec-credit{margin:6px 0 0;overflow-wrap:anywhere;font-size:11px}
+.eight-compare .ec-credit a{text-decoration-color:var(--rule);text-underline-offset:2px}
+.eight-compare .ec-credit a:hover{color:var(--rust)}
+.eight-compare .ec-places{display:grid;grid-template-columns:repeat(8,1fr);gap:0;margin:13px 0 7px}
+.eight-compare .ec-places button{position:relative;font:500 15px var(--serif);padding:17px 0 5px;min-height:47px;background:transparent;border:0;border-radius:3px}
+.eight-compare .ec-places button::before,.eight-compare .ec-places button::after{content:"";position:absolute;top:9px;background:#abbcb0}
+.eight-compare .ec-places button::before{left:0;right:0;height:1px}
+.eight-compare .ec-places button:first-child::before{left:50%}
+.eight-compare .ec-places button:last-child::before{right:50%}
+.eight-compare .ec-places button::after{left:50%;transform:translate(-50%,-45%);width:6px;height:6px;border:1px solid var(--quiet);border-radius:50%;background:var(--paper)}
+.eight-compare .ec-places button[aria-pressed=true]{color:var(--ec-rust);font-weight:600}
+.eight-compare .ec-places button[aria-pressed=true]::after{background:var(--rust);border-color:var(--rust);box-shadow:0 0 0 3px #98493224}
 .eight-compare .ec-places button:hover{background:#e1e8de}
 .eight-compare .ec-foot{justify-content:space-between;min-height:45px;gap:10px;flex-wrap:wrap}
 .eight-compare .ec-readout{margin:0;font:500 15px/1.5 "Songti SC",SimSun,serif}
@@ -52,9 +66,13 @@
  .eight-compare .ec-viewport,.eight-compare:fullscreen .ec-viewport,.eight-compare.ec-expanded .ec-viewport{height:clamp(310px,47svh,450px)}
  .eight-compare .ec-actions{margin-bottom:9px;padding:7px 0}
  .eight-compare .ec-action-set{gap:4px;justify-content:space-between;width:100%}
- .eight-compare .ec-action-set button{padding:6px clamp(5px,2vw,11px);font-size:13px}
+ .eight-compare .ec-action-set button{padding:6px clamp(3px,1.5vw,10px);font-size:13px;gap:4px}
+ .eight-compare .ec-action-set svg{width:15px;height:15px}
+ .eight-compare .ec-era{font-size:14px}
  .eight-compare .ec-map-head{display:grid;grid-template-columns:1fr;gap:4px;padding-bottom:5px}
- .eight-compare .ec-places{grid-template-columns:repeat(4,1fr)}
+ .eight-compare .ec-places{grid-template-columns:repeat(4,1fr);margin-top:6px}
+ .eight-compare .ec-places button:nth-child(5)::before{left:50%}
+ .eight-compare .ec-places button:nth-child(4)::before{right:50%}
  .eight-compare .ec-zoom{justify-content:space-between}
  .eight-compare .ec-zoom button{min-height:34px;min-width:40px}
 }
@@ -64,8 +82,12 @@
  .eight-compare .ec-zoom{justify-content:space-between}
 }
 @container (max-width:175px){
- .eight-compare .ec-heading{gap:3px}
+ .eight-compare .ec-heading{gap:1px}
+ .eight-compare .ec-heading h3{gap:5px}
  .eight-compare .ec-map-head h3{font-size:14px;white-space:nowrap}
  .eight-compare .ec-heading .ec-whole{padding-inline:4px;font-size:12px;min-height:30px}
  .eight-compare .ec-credit{font-size:11px}
+}
+@media(max-width:365px){
+ .eight-compare .ec-action-set button{font-size:12px;padding-inline:3px}
 }

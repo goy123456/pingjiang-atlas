@@ -57,6 +57,7 @@
   const comparing=()=>overview && overviewLayout==='compare';
   const departureIndex=()=>comparing() && compareFocus ? names.indexOf(compareFocus) : 0;
   const active = () => stations[index];
+  const readingStation=()=>comparing() && compareFocus ? stations[departureIndex()] : active();
   const route = () => tour ? {...routes[active().id], ...routes[active().id].tour} : routes[active().id];
   function connector() {
     if (index === 0) return [...routes.H01.bank, ...routes.H02.line.slice().reverse().slice(1)];
@@ -122,8 +123,9 @@
     const requested = new URLSearchParams(location.search).get('bridge');
     const key = parsed?.[1] || (!location.hash && names.includes(requested) ? requested : null);
     overview=!key; index=key ? names.indexOf(key) : 0; tour=!!parsed?.[2];
-    const stationPicture=!overview && (picture==='scroll'||(picture==='scene' && pictures.scenes[key]));
-    const knownPicture=Object.hasOwn(photos,picture)||stationPicture||(!overview && historical.lookup(picture));
+    const photoId=key || (comparing() && compareFocus);
+    const stationPicture=photoId && (picture==='scroll'||(picture==='scene' && pictures.scenes[photoId]));
+    const knownPicture=Object.hasOwn(photos,picture)||stationPicture||(photoId && historical.lookup(picture));
     panel=knownPicture?picture:null;
     if(params.get('map')==='bird')panel='bird';
     pendingCompare=comparing()?{focus:compareFocus,snapshot:history.state?.atlasCompare}:null;
@@ -162,14 +164,15 @@
   function link(label,url) {const node=tag('a',label);node.href=url;node.target='_blank';node.rel='noopener';return node;}
   function syncPanels() {
     const stationPicture=panel==='scene'||panel==='scroll';
-    const panelKey=panel && !overview ? active().id+'/'+panel : panel;
+    const st=readingStation();
+    const panelKey=panel && (!overview || compareFocus) ? st.id+'/'+panel : panel;
     if(panelKey===displayedPanel)return;
     displayedPanel=panelKey;
     if(panel!=='bird'&&$('bird-dialog').open)$('bird-dialog').close();
     if((!panel||panel==='bird')&&$('photo-dialog').open)$('photo-dialog').close();
     if(!panel)return;
     if(panel==='bird'){if(!$('bird-dialog').open)$('bird-dialog').showModal();return;}
-    const oldMap=panel==='scroll',st=active(),archive=historical.lookup(panel);
+    const oldMap=panel==='scroll',archive=historical.lookup(panel);
     const pic=archive || (oldMap?pictures.scroll(st):panel==='scene'?pictures.scenes[st.id]:photos[panel]);
     $('archive-load-error').hidden=true;
     $('dialog-image').hidden=false;
@@ -205,7 +208,7 @@
     $('station-archive').dataset.photo=oldView?'archive-'+oldView.id:'';
     $('station-choices').querySelector('[data-photo="scene"]').hidden=!pictures.scenes[st.id];
     document.querySelector('[data-photo="river"]').parentElement.hidden=stationPicture||dateOnly;
-    const closeFrames=archive?historical.nearby(view.worldFoot):[];
+    const closeFrames=archive&&!overview?historical.nearby(view.worldFoot):[];
     const pos=closeFrames.findIndex(hit=>hit.frame===archive);
     $('archive-choices').hidden=pos<0 || closeFrames.length<2;
     if(!$('archive-choices').hidden){
@@ -240,10 +243,12 @@
     node.dataset.content=key;
   }
   function photo(which) {
-    const fig=tag('figure'),button=tag('button',null,'plate-button'),img=tag('img'),pic=photos[which];
-    img.src='media/'+pic.file;img.alt=pic.title;button.type='button';button.setAttribute('aria-label','展开实拍：'+pic.title);
-    button.onclick=()=>inspectPhoto(which);button.append(img,tag('span','查看实拍 ↗','plate-open'));
-    fig.append(button,readerText('figcaption',which==='arch'?'胡厢使桥 · Kevin A. McGill，2012 年摄':'从平江河望胡厢使桥 · Michael Edward Meadows 摄','photo-caption'));return fig;
+    const fig=tag('figure'),button=tag('button',null,'plate-button'),img=tag('img');
+    const pic=which==='scene'?pictures.scenes[readingStation().id]:photos[which];
+    img.src=pic.src||'media/'+pic.file;img.alt=pic.title;button.type='button';button.setAttribute('aria-label','展开实拍 '+pic.title);
+    button.onclick=()=>inspectPhoto(which);button.append(img);
+    const caption=which==='scene'?pic.title+' · '+pic.author+' 摄':'从平江河望胡厢使桥 · Michael Edward Meadows 摄';
+    fig.append(button,tag('figcaption',caption,'photo-caption'));return fig;
   }
   function showStationPlate(st) {
     const figure=$('station-plate');
@@ -277,7 +282,7 @@
     update(scene||pictures.scroll(st),scene?'scene':'scroll');
   }
   function refreshReader() {
-    const focused=comparing() && compareFocus,st=focused?stations[names.indexOf(focused)]:active();
+    const focused=comparing() && compareFocus,st=readingStation();
     document.body.classList.toggle('walking',!overview);
     text('eyebrow',comparing()?'苏州 · 古今地图对照':overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
     text('page-title',comparing()?'八桥古今全览':overview?'八桥水巷':st.name);
@@ -285,7 +290,7 @@
       text('intro-copy',focused?'第 '+(departureIndex()+1)+' 站 · '+st.name+'　'+st.lane:'白塔东路 → 大儒巷　约 3 分钟');
       delete $('intro-copy').dataset.content;
     }else{
-      setLinkedText('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'往'+stations[index+1].name:st.lane+' · '+st.river);
+      setLinkedText('intro-copy',overview?'白塔东路 → 大儒巷':phase==='link'?'往'+stations[index+1].name:st.lane+' · '+st.river);
     }
     $('old-views').hidden=$('archive-link').hidden=$('departure').hidden=!comparing();
     const playHost=comparing() ? $('departure') : document.querySelector('.transport');
@@ -305,14 +310,9 @@
     } else if (reading==='history') {
       body.append(window.EightHistory.create(overview&&!focused?null:st.id));
     } else if (overview&&!focused) {
-      body.append(photo('river'),tag('h2','在桥头辨认水路'),readerText('p','六座桥从街巷横过平江河。唐家桥和朱马交桥另取一个方向，沿平江路跨过东侧的支河。'));
+      body.append(photo('river'),tag('h2','在桥头辨认水路'),readerText('p','六座桥横跨平江河，唐家桥和朱马交桥则沿平江路跨过东侧的支河。'));
     } else {
-      const where=routes[st.id].start+' → '+routes[st.id].end;
-      body.append(tag('h2',st.name),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
-      if(st.id==='H02'&&focused) body.append(photo('arch'));
-      else {
-        const pair=tag('div',null,'name-pair');pair.append(tag('span','宋图桥名'),readerText('strong',st.song),tag('span','今名'),readerText('strong',st.name+(st.id==='H07'?'（青石桥）':'')));body.append(pair);
-      }
+      body.append(photo('scene'),tag('h2',st.name),readerText('p',st.note));
     }
     source.append(link(overview&&!focused?'苏州市志办《平江河上的老桥》':'苏州市志办《平江河上的老桥》第 '+st.locator+' 条',guide.gazetteer));
     if(comparing())source.append(tag('p','左图为项目原用的《平江图》高清扫描件，北朝上。八处桥位经图面人工核读，桥与桥之间为近似对应。今图依据 OpenStreetMap 河街数据绘制。'));
@@ -678,16 +678,18 @@
   $('plate-scroll').onclick=()=>openPanel('scroll');
   $('dialog-source').onclick=event=>{
     if(panel!=='scroll'||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
-    event.preventDefault();showOverview(true,'compare',active().id);
+    event.preventDefault();
+    if(comparing())closePanel();
+    else showOverview(true,'compare',active().id);
   };
   $('turn-entries').addEventListener('click',event=>{
     const entry=event.target.closest('a');
-    if(!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    if(event.defaultPrevented||!entry||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     stop();resetReading();save();flight=null;$('chain').checked=true;
     const url=new URL(location.href);url.hash=entry.hash;url.searchParams.delete('layout');url.searchParams.delete('focus');
     history.pushState({atlasDepth:visitDepth()+1,atlasOverlay:false},'',url);readHash();render();
-    $('play').focus({preventScroll:true});
+    focusHeading();
   });
   for(const [dialog,button] of [['photo-dialog','close-photo'],['bird-dialog','close-bird']]){
     $(button).onclick=closePanel;

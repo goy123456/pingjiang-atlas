@@ -221,6 +221,8 @@ test('八桥全览保留古左今右、双向拖动和八桥定位', async () =>
         const id='H0'+i;
         await map.locator('[data-compare-pick="'+id+'"]').click();
         assert.equal((await state()).selected,id);
+        assert.equal(await page.locator('#reader-body .plate-button img').getAttribute('src'),
+          await page.evaluate(id=>eightWalkPictures.scenes[id].src,id));
       }
       await map.locator('[data-compare-pick="H04"]').click();
       for(const side of ['ancient','modern']){
@@ -234,6 +236,24 @@ test('八桥全览保留古左今右、双向拖动和八桥定位', async () =>
           return ['ancient','modern'].every((key,i)=>Math.hypot(next[key].center[0]-centers[i][0],next[key].center[1]-centers[i][1])>.1);
         },{centers:[before.ancient.center,before.modern.center]});
       }
+      const previous=await state();
+      await page.locator('#reader-body .plate-button').click();
+      await page.locator('#photo-dialog[open] #dialog-image').evaluate(img=>img.decode());
+      assert.equal(await page.locator('#dialog-image').getAttribute('src'),
+        await page.locator('#reader-body .plate-button img').getAttribute('src'));
+      await page.locator('#station-archive').click();
+      assert.match(await page.locator('#dialog-image').getAttribute('src'),/lujia-1950s/);
+      await page.locator('#station-choices [data-photo="scroll"]').click();
+      assert.match(await page.locator('#dialog-image').getAttribute('src'),/H04\.jpg$/);
+      await page.locator('#dialog-source').click();
+      await page.locator('#photo-dialog').waitFor({state:'hidden'});
+      assert.deepEqual(await state(),previous);
+      await page.locator('#walk-overview').click();
+      await page.locator('#mapbox').waitFor({state:'visible'});
+      assert.equal(new URL(page.url()).searchParams.get('layout'),'walk');
+      await page.locator('#back').click();
+      await pane('ancient').waitFor({state:'visible'});
+      assert.deepEqual(await state(),previous);
       await page.close();
     }
   } finally { await browser.close(); }

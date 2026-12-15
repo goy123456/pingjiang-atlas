@@ -73,25 +73,35 @@
       try{if(!root.requestFullscreen)throw Error();await root.requestFullscreen();}
       catch{if(!container.hidden){root.classList.add('ec-expanded');refreshControls();resize();}}
     });
-    group.append(linkControl,names,reset,large);
-    actions.append(group,el('span','ec-help','拖动看两岸 · 滚轮或双指缩放'));
+    function tool(control,label,path){
+      const icon=svg('svg'),line=svg('path');
+      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+      line.setAttribute('d',path);icon.append(line);
+      control.replaceChildren(icon,el('span','',label));
+      group.append(control);
+    }
+    tool(linkControl,'双图联动','M10 14l4-4m-6 2-3 3a4 4 0 005 5l4-4m-4-8 4-4a4 4 0 015 5l-3 3');
+    tool(names,'桥名','M12 21S4.5 14 4.5 9a7.5 7.5 0 1115 0C19.5 14 12 21 12 21ZM15 9a3 3 0 11-6 0 3 3 0 016 0');
+    tool(reset,'复位','M4 5v6h6M4 11a8.2 8.2 0 118 9.2 8 8 0 01-6-2.7');
+    tool(large,'全屏','M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
+    actions.append(group,el('span','ec-help','拖动平移 · 滚轮或双指缩放'));
     foot.append(readout,walk);root.append(actions,panes,places,foot);container.append(root);
     function refreshControls() {
-      linkControl.setAttribute('aria-pressed',String(linked));linkControl.textContent='双图联动';
+      linkControl.setAttribute('aria-pressed',String(linked));
       names.setAttribute('aria-pressed',String(labels));
       for(const v of Object.values(views)){
         v.markers.hidden=!labels;
         v.lines.style.display=labels?'':'none';
       }
       const expanded=document.fullscreenElement===root||root.classList.contains('ec-expanded');
-      large.setAttribute('aria-pressed',String(expanded));large.textContent=expanded?'退出放大':'放大视图';
+      large.setAttribute('aria-pressed',String(expanded));large.lastChild.textContent=expanded?'退出':'全屏';
       for(const [id,b] of placeButtons)b.setAttribute('aria-pressed',String(id===selected));
-      const st=byId.get(selected);walk.hidden=!st;
+      const st=byId.get(selected);walk.hidden=foot.hidden=!st;
       if(st){
         readout.textContent='宋图 · '+st.oldName+'　/　今名 · '+st.name;
         walk.textContent='进入'+st.name+'步行 →';walk.dataset.atlasStation=st.id;walk.href='index.html#walk-'+st.id;
       }else{
-        readout.textContent='选一座桥，同时定位古今桥位。';
+        readout.textContent='';
         walk.removeAttribute('data-atlas-station');walk.removeAttribute('href');
       }
     }
@@ -105,7 +115,9 @@
       const head=el('div','ec-map-head'),toolbar=el('div','ec-zoom'),output=el('output','','100%');
       const title=ancient?'宋 · 平江图':'今 · 平江街巷';
       const heading=el('div','ec-heading');
-      heading.append(el('h3','',title));
+      const mapTitle=el('h3','');
+      mapTitle.append(el('span','ec-era',ancient?'宋':'今'),ancient?'平江图':'平江街巷');
+      heading.append(mapTitle);
       if(ancient){
         const whole=button('ec-whole','全幅',()=>{selected=null;fitSheet();onSelect?.(null);});
         whole.setAttribute('aria-label','查看宋图全幅');
@@ -320,7 +332,7 @@
         v.center=bound(v,v.center);
       }
     }
-    function fitSheet(){
+    function fitSheet(defer=true){
       const {ancient,modern}=views;
       ancient.zoom=ancient.min;
       ancient.center=times(ancient.map.size,.5);
@@ -328,15 +340,19 @@
         modern.zoom=ancient.zoom;
         modern.center=add(avgM,forward(sub(ancient.center,avgA)));
       }
-      constrain();refreshControls();schedule();
+      constrain();refreshControls();if(defer)schedule();
     }
     function resize(){
       if(disposed)return;
       const v=views.ancient;
       const whole=v.w && Math.abs(v.zoom-v.min)<1e-6;
       if(Object.values(views).every(measure)){
-        if(whole)fitSheet();
-        else {constrain();schedule();}
+        if(whole)fitSheet(false);
+        else constrain();
+        // A ResizeObserver runs just before paint. Waiting for another
+        // animation frame here exposes the previous sheet at the new size.
+        cancelAnimationFrame(frame);
+        render();
       }
     }
     function show(id=null) {
@@ -360,6 +376,7 @@
     views.ancient=buildView('ancient');views.modern=buildView('modern');
     for(const v of Object.values(views))bind(v);
     const observer=new ResizeObserver(resize);for(const v of Object.values(views))observer.observe(v.view);
+    window.addEventListener('resize',resize);
     function leaveExpanded(){
       if(root.classList.contains('ec-expanded')){root.classList.remove('ec-expanded');refreshControls();resize();}
       if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
@@ -376,7 +393,7 @@
     const escape=e=>{if(e.key==='Escape'&&root.classList.contains('ec-expanded')){root.classList.remove('ec-expanded');refreshControls();resize();large.focus();}};
     document.addEventListener('keydown',escape);
     const api={show,state,restore,resize,ready:Promise.all(Object.values(views).map(v=>v.ready)),destroy(){
-      disposed=true;cancelAnimationFrame(frame);observer.disconnect();hostChanges.disconnect();document.removeEventListener('fullscreenchange',fullChange);
+      disposed=true;cancelAnimationFrame(frame);observer.disconnect();hostChanges.disconnect();window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',fullChange);
       document.removeEventListener('keydown',escape);root.remove();
     }};
     root.eightCompare=api;show(null);return api;

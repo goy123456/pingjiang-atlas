@@ -54,6 +54,7 @@ test('四处老照片随步行出现，右栏保留本站实拍，关图回到�
       await page.locator('#nearby-history[data-frame="daru-1950s"]:enabled').waitFor({state:'visible'});
       for(const route of ['w1000','tw0']){
         await page.goto(new URL('#walk-H04/'+route,home).href);
+        if(await page.locator('#walk-options').isHidden())await page.locator('#more-walk').click();
         await page.locator('#visit-archive').click();
         await page.locator('#nearby-history[data-frame="lujia-1950s"]:enabled').waitFor({state:'visible'});
         const position=Number(await page.locator('#progress').inputValue());
@@ -78,6 +79,7 @@ test('四处老照片随步行出现，右栏保留本站实拍，关图回到�
         }
       }
       await page.goto(new URL('#walk-H02/w0',home).href);
+      if(await page.locator('#walk-options').isHidden())await page.locator('#more-walk').click();
       await page.locator('#expose').uncheck();
       await page.locator('#visit-archive').click();
       assert.ok(await page.locator('#expose').isChecked());
@@ -251,12 +253,21 @@ test('逐站步行显示本站实拍并可返回同一进度', async () => {
       await image.evaluate(el=>el.decode());
       const rect=await image.boundingBox();
       assert.ok(rect && rect.y>=0 && rect.y+rect.height<=844);
-      await plate.locator('#plate-scroll').click();
+      assert.ok(await page.locator('#walk-caption').isHidden());
+      assert.ok(await page.locator('.reader-tools').isHidden());
+      assert.ok(await page.locator('#walk-options').isHidden());
+      assert.equal(await page.locator('#reader-body > *').count(),1);
+      assert.ok(await page.locator('#plate-scroll').isHidden());
+      await page.locator('#sources summary').click();
+      await page.locator('#station-history .eight-history').waitFor({state:'visible'});
+      await page.locator('#plate-scroll').click();
       const scan=page.locator('#photo-dialog[open] img');
       await scan.evaluate(el=>el.decode());
       assert.ok((await scan.getAttribute('src')).endsWith('/'+id+'.jpg'));
       await page.locator('#close-photo').click();
       await page.waitForFunction(h=>!document.querySelector('#photo-dialog').open && location.hash===h,hash);
+      await page.locator('#sources summary').click();
+      await page.waitForFunction(()=>!new URLSearchParams(location.search).has('view'));
     }
   } finally {await browser.close();}
 });

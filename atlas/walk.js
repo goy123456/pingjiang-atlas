@@ -230,6 +230,7 @@
   function readerText(type, value, className) {
     const node = tag(type, null, className);
     node.append(window.EightHistory.mentions(value, overview ? null : active().id));
+    for(const self of node.querySelectorAll('a[aria-current="location"]'))self.replaceWith(tag('span',self.textContent,'bridge-name'));
     return node;
   }
   function setLinkedText(id,value){
@@ -252,7 +253,7 @@
     const scene=pictures.scenes[st.id], image=$('plate-image');
     const update=(pic,mode)=>{
       figure.dataset.picture=mode;
-      text('plate-kind',mode==='scene'?'沿途实拍 · '+pic.author:'《平江图》局部');
+      text('plate-kind',mode==='scene'?pic.author+' 摄':'《平江图》局部');
       text('plate-title',pic.title);
       $('plate-expand').setAttribute('aria-label','放大查看'+pic.title);
       $('plate-scroll').hidden=mode==='scroll';
@@ -276,14 +277,15 @@
     update(scene||pictures.scroll(st),scene?'scene':'scroll');
   }
   function refreshReader() {
-    const focused=comparing() && compareFocus,st=focused?stations[names.indexOf(focused)]:active(), r=route();
+    const focused=comparing() && compareFocus,st=focused?stations[names.indexOf(focused)]:active();
+    document.body.classList.toggle('walking',!overview);
     text('eyebrow',comparing()?'苏州 · 古今地图对照':overview?'苏州 · 平江河步行图':'八桥步行　/　第 '+(index+1)+' 站');
     text('page-title',comparing()?'八桥古今全览':overview?'八桥水巷':st.name);
     if(comparing()){
       text('intro-copy',focused?'第 '+(departureIndex()+1)+' 站 · '+st.name+'　'+st.lane:'白塔东路 → 大儒巷　约 3 分钟');
       delete $('intro-copy').dataset.content;
     }else{
-      setLinkedText('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'沿街巷走向'+stations[index+1].name+'。':st.lane+'　/　'+st.river);
+      setLinkedText('intro-copy',overview?'从白塔东路走到大儒巷，沿平江河读八座桥。':phase==='link'?'往'+stations[index+1].name:st.lane+' · '+st.river);
     }
     $('old-views').hidden=$('archive-link').hidden=$('departure').hidden=!comparing();
     const playHost=comparing() ? $('departure') : document.querySelector('.transport');
@@ -291,14 +293,22 @@
     document.title=(overview?'八桥水巷':st.name+' · 八桥水巷')+' · 平江文化图志';
     const body=$('reader-body'), source=$('source-body');body.replaceChildren();source.replaceChildren();
     showStationPlate(st);
+    document.querySelector('.reader-tools').hidden=!overview;
+    document.querySelector('.plate-actions').hidden=overview;
+    $('sources').querySelector('summary').textContent=overview?'查看资料出处':'古图与出处';
+    $('sources').open=!overview && reading==='history';
+    $('station-history').replaceChildren();
     $('read-walk').setAttribute('aria-pressed',String(reading==='walk'));$('read-history').setAttribute('aria-pressed',String(reading==='history'));
-    if (reading==='history') {
+    if (!overview) {
+      body.append(readerText('p',st.brief));
+      if(reading==='history')$('station-history').append(window.EightHistory.create(st.id));
+    } else if (reading==='history') {
       body.append(window.EightHistory.create(overview&&!focused?null:st.id));
     } else if (overview&&!focused) {
       body.append(photo('river'),tag('h2','在桥头辨认水路'),readerText('p','六座桥从街巷横过平江河。唐家桥和朱马交桥另取一个方向，沿平江路跨过东侧的支河。'));
     } else {
-      const where=focused?routes[st.id].start+' → '+routes[st.id].end:phase==='link'?st.name+' → '+stations[index+1].name:r.start+' → '+r.end;
-      body.append(tag('h2',focused?st.name:st.heading),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
+      const where=routes[st.id].start+' → '+routes[st.id].end;
+      body.append(tag('h2',st.name),readerText('p',st.note),readerText('p',where,'route-line'),tag('p','桥下　'+st.river,'water-name'));
       if(st.id==='H02'&&focused) body.append(photo('arch'));
       else {
         const pair=tag('div',null,'name-pair');pair.append(tag('span','宋图桥名'),readerText('strong',st.song),tag('span','今名'),readerText('strong',st.name+(st.id==='H07'?'（青石桥）':'')));body.append(pair);
@@ -316,7 +326,6 @@
       const refs=tag('p');const named=st.id==='H06'||st.id==='H07';
       refs.append(link(st.id==='H02'?'查看志办所刊 1980 年代原照 ↗':'查看本站照片出处 ↗',named?'https://news.2500sz.com/doc/2022/06/09/859937.shtml':guide.gazetteer+'#:~:text='+encodeURIComponent(st.id==='H02'?'胡厢使桥（摄于80年代）':st.locator+st.name)));source.append(refs);
     }
-    $('sources').open=false;
     $('neighbors').hidden=overview;
     $('overview').setAttribute('aria-current',comparing()?'page':'false');
     $('walk-overview').hidden=!comparing();
@@ -325,10 +334,12 @@
       const target=stations[(index+offset+stations.length)%stations.length],a=$(button);
       a.href=stationHref(target.id);a.dataset.atlasStation=target.id;
       const previous=offset<0;
-      a.textContent=previous?(index===0?'← 末站 · ':'← 上一座 · ')+target.name:(index===7?'首站 · ':'下一座 · ')+target.name+' →';
+      a.textContent=previous?'← '+target.name:target.name+' →';
+      a.setAttribute('aria-label',(previous?(index===0?'末站':'上一座'):(index===7?'首站':'下一座'))+'，'+target.name);
     }
-    $('walk-options').hidden=overview;$('photo-switch').hidden=overview||st.id!=='H02'||phase==='link';
-    $('arch-original').hidden=$('photo-switch').hidden;
+    $('more-walk').hidden=overview;
+    if(overview)setOptions(false);
+    $('photo-switch').hidden=overview||st.id!=='H02'||phase==='link';
     const jump=$('visit-archive');
     if(jump){
       const stop=oldViews.get(st.id);
@@ -495,13 +506,12 @@
     const nearbyButton=$('nearby-history');
     const sceneNote=nearbyButton.hidden?null:historical.lookup('archive-'+nearbyButton.dataset.frame)?.walkNote;
     const caption=sceneNote || junction?.caption || (phase==='link'?'沿街巷走向'+stations[index+1].name+'。':r.start+' → '+r.end);
-    $('walk-caption').hidden=overview;
-    setLinkedText('walk-caption',caption);
+    // Keep the route description available to screen readers via aria-describedby.
+    text('walk-caption',overview?'':caption);
     layoutPins(camera,w,h);
     const deck=routes[active().id].deck,foot=point(line,p);
     const start=line[0],end=line.at(-1);
     const stage=phase==='link'?'两桥之间':distance(foot,start)<.8?'出发':distance(foot,end)<.8?'抵达':distance(foot,routes[active().id].xy)<distance(...deck)*.58?'桥上':p<bridgeFraction()?'走向桥头':'过桥前行';
-    text('range-title',stage+' · '+Math.round(p*100)+'%');
     $('progress').value=Math.round(p*1000);$('progress').setAttribute('aria-valuetext',active().name+'，'+stage+'，'+Math.round(p*100)+'%');
     $('map').setAttribute('aria-label',overview?'八桥全览，沿平江河由北向南。':'步行地图，'+active().name+'，'+(phase==='link'?'前往下一座桥':r.start+'至'+r.end));
   }
@@ -513,7 +523,7 @@
   function drawComparison() {
     view={overview:true,comparison:true};
     historical.hide();
-    $('walk-caption').hidden=true;
+    text('walk-caption','');
     if(comparison && !pendingCompare)return;
     applyingComparison=true;
     try{
@@ -535,7 +545,8 @@
     const departure=paired ? (compareFocus?'从这里出发':'走八桥') : '从保吉利桥出发';
     text('play',playing?'暂停步行':overview?departure:p>=1&&!$('chain').checked?'重走本段':index===7&&p>=1?'重走八桥':p>0?'继续步行':'开始步行');
     $('back').disabled=paired && !compareFocus && reading==='walk' && !visitDepth();
-    text('back',visitDepth()?'← 返回上一页':$('back').disabled?'← 返回':'← 返回全览');
+    $('overview').hidden=!overview && !visitDepth();
+    text('back',visitDepth()||$('back').disabled?'← 返回':'← 返回全览');
     if(!panel){
       const linkURL=new URL(location.href);linkURL.searchParams.set('map','bird');
       const birdHref=linkURL.search+(linkURL.hash||'#eight');
@@ -636,10 +647,10 @@
     if(a.dataset.atlasStation){
       event.preventDefault();
       if($('old-places').contains(a))$('expose').checked=true;
-      const inHistoricalReader=reading==='history' && $('reader-body').contains(a);
+      const inHistoricalReader=!!a.closest('.eight-history');
       const fraction=/\/w(\d+)$/.exec(a.hash);
       chooseStation(a.dataset.atlasStation,fraction?clamp(Number(fraction[1])/1000):0);
-      if(inHistoricalReader)$('reader-body').querySelector('.eh-station[aria-current="location"]')?.focus();
+      if(inHistoricalReader)document.querySelector('.eh-station[aria-current="location"]')?.focus();
     }else if(a.hasAttribute('data-home')){event.preventDefault();showOverview();}
     else if(a.id==='open-bird'){event.preventDefault();openPanel('bird');}
     else if((a.hash==='#route-index'||a.hash==='#old-views')&&a.pathname===location.pathname){
@@ -650,7 +661,18 @@
   $('progress').oninput=()=>seek(Number($('progress').value)/1000);
   $('on-bridge').onclick=()=>{phase='walk';seek(bridgeFraction());};
   $('expose').onchange=()=>{resetReading();render();};$('chain').onchange=render;
-  $('arch-original').onclick=()=>inspectPhoto('arch');
+  function setOptions(open){
+    $('walk-options').hidden=!open;
+    $('more-walk').setAttribute('aria-expanded',String(open));
+  }
+  $('more-walk').onclick=()=>setOptions($('walk-options').hidden);
+  $('sources').ontoggle=()=>{
+    const mode=$('sources').open?'history':'walk';
+    if(overview || reading===mode)return;
+    if(mode==='history')stop();
+    reading=mode;save();render();
+    if(mode==='history')$('station-history').scrollIntoView({block:'nearest'});
+  };
   $('nearby-history').onfocus=()=>{if(playing){stop();save();render();}};
   $('plate-expand').onclick=()=>openPanel($('station-plate').dataset.picture);
   $('plate-scroll').onclick=()=>openPanel('scroll');

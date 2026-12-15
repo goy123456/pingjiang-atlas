@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f3ea">
   <meta name="description" content="沿苏州平江河，从保吉利桥走到积庆桥。在同一张地图上读八座桥的桥名、街巷与水系。">
   <title>八桥水巷 · 平江文化图志</title>
-  <link rel="stylesheet" href="atlas/site.css?v=0c4991816c">
+  <link rel="stylesheet" href="atlas/site.css?v=971214b3d2">
   <link rel="stylesheet" href="atlas/compare.css?v=2ee5936eae">
   <script defer src="atlas/geometry.js"></script>
   <script defer src="atlas/basemap.js"></script>
@@ -21,7 +21,7 @@
   <script defer src="atlas/history.js"></script>
   <script defer src="atlas/river-view.js?v=df538ecec7"></script>
   <script defer src="atlas/compare.js?v=0f45ae6519"></script>
-  <script defer src="atlas/walk.js?v=cf4e6a36b3"></script>
+  <script defer src="atlas/walk.js?v=1108a0d391"></script>
 </head>
 <body>
   <a class="skip" href="#route-index">跳到八桥目录</a>
@@ -135,10 +135,44 @@
       <div class="old-heading"><h2 id="old-title">沿河旧影</h2><span>点照片，走到旧影出现的地方</span></div>
       <div id="old-places"></div>
     </nav>
+    <section id="lane-pair" aria-labelledby="lane-heading" hidden>
+      <div class="old-heading">
+        <h2 id="lane-heading">水巷对照</h2>
+        <a href="?photo=waterlane#eight" data-lane-pair aria-haspopup="dialog">滑动对照 <span aria-hidden="true">↗</span></a>
+      </div>
+      <a class="lane-prints" href="?photo=waterlane#eight" data-lane-pair aria-haspopup="dialog" aria-label="打开雨巷与柳荫的滑动对照">
+        <figure>
+          <img src="media/lane-rain.jpg" loading="lazy" width="1024" height="720" alt="雨中的水巷，左岸停着两条船，右岸一人撑伞走来">
+          <figcaption><strong>雨巷</strong><span>1988 年 · 比尔·霍克 摄</span></figcaption>
+        </figure>
+        <figure>
+          <img src="media/lane-willow.jpg" loading="lazy" width="1821" height="1280" alt="垂柳掩映着水巷，行人沿石栏走过，一人推着自行车">
+          <figcaption><strong>柳荫</strong></figcaption>
+        </figure>
+      </a>
+    </section>
     <nav id="route-index" aria-label="八桥目录" tabindex="-1"><h2 id="directory-title">沿途八桥</h2><div id="directory"></div></nav>
     <footer><span>平江文化图志 · 八桥步行</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">底图 © OpenStreetMap contributors</a></footer>
     <p role="status" id="notice"></p><noscript>请启用 JavaScript 以查看步行地图。<a href="https://dfzb.suzhou.gov.cn/dfzb/szdq/201811/93f014f81a794a7292a8b29a427149d0.shtml">阅读八桥志书条目</a>。</noscript>
   </main>
+  <dialog id="lane-dialog" aria-labelledby="lane-title">
+    <header><h2 id="lane-title">水巷对照</h2><button id="close-lane" type="button">← 返回地图</button></header>
+    <div class="lane-view">
+      <img id="lane-right" alt="">
+      <img id="lane-left" alt="">
+      <span class="lane-grip" aria-hidden="true">
+        <svg viewBox="0 0 32 20" width="28" height="20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m10 5-5 5 5 5m12-10 5 5-5 5"/></svg>
+      </span>
+      <input id="lane-split" type="range" min="0" max="100" value="50" aria-label="左右拖动对照雨巷和柳荫">
+    </div>
+    <p id="lane-error" role="status" hidden></p>
+    <div class="lane-controls">
+      <button type="button" data-split="100">雨巷 · 1988</button>
+      <button type="button" data-split="50">对照</button>
+      <button type="button" data-split="0">柳荫</button>
+    </div>
+    <p class="lane-credit">雨巷 · 比尔·霍克 摄　<a href="https://billhocker.com/album.php?id=3303" target="_blank" rel="noopener">原作 ↗</a></p>
+  </dialog>
   <dialog id="photo-dialog" aria-labelledby="dialog-title">
     <header><h2 id="dialog-title">沿河实拍</h2><button id="close-photo" type="button">← 返回地图</button></header>
     <img id="dialog-image" alt="">

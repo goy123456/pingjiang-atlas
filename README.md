@@ -57,6 +57,15 @@
 | 卫道观前巷口 | 苏军桥东偏北约 70 米的潘宅。2012 年 3 月 11 日，猫猫的日记本从巷内拍下门楼及沿街白墙。地图将全幅等比缩小、边缘淡出。[走进卫道观前](https://goy123456.github.io/pingjiang-atlas/#walk-H07/w1000) · [原作](https://commons.wikimedia.org/wiki/File:Former_Residence_of_Pan_Linzhao_2012-03_01.JPG) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | 观前街 | 1927 年刊《亚东印画辑》第 34 回中的街景，留作大儒巷向西通往观前街的延伸阅读。图中的「瑞裕」「松萝」招牌可与当年广告比对。[原图与公版记录](https://commons.wikimedia.org/wiki/Special:Redirect/page/117791835) · [茶号广告](https://ascdc.digitalarchives.tw/collection_8064981.html) |
 
+## 水巷对照
+
+[打开雨巷与柳荫](https://goy123456.github.io/pingjiang-atlas/?photo=waterlane#eight)。拖动分界线或用方向键对照两幅画面，点下方的图名可单独看完整照片。
+
+- 雨巷（`media/lane-rain.jpg`）为比尔·霍克（Bill Hocker）1988 年拍摄的苏州水巷。以撑伞人、左岸两艘船、屋墙和枝干核对[作者作品集第 3303 号《Smaller Canal》](https://billhocker.com/album.php?id=3303)。投稿图片与作者展示版本取景边界略有差别。
+- 柳荫（`media/lane-willow.jpg`）由项目方提供，摄影者与拍摄日期待核。两张均按收到的文件原样保存，分界线仅在浏览时遮挡部分画面。
+
+2026 年 12 月 15 日核对。作者图注只注明苏州，具体河段及两图是否同机位待核。这组照片独立展示，不计入四处已定位旧影。未查到公开转载许可，署名与来源不代表开放授权。
+
 ## 资料与署名
 
 - **古今对照的原图。** 左侧沿用用户提供、原项目已发布的高清《平江图》。原始扫描件为 12,540 × 18,448 像素，北朝上，图底有 National Library of Australia 馆印。此前发布版据这幅扫描图分级生成图块。项目尚未核实这件扫描件的具体馆藏条目或开放许可。

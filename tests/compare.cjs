@@ -259,6 +259,36 @@ test('八桥全览保留古左今右、双向拖动和八桥定位', async () =>
   } finally { await browser.close(); }
 });
 
+test('独立水巷对照可切换两张原图，返回后保留地图和四处旧影', async () => {
+  const browser=await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
+  const home=process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.goto(home);
+    await page.locator('[data-compare-pick="H04"]').click();
+    const state=()=>page.locator('.eight-compare').evaluate(el=>el.eightCompare.state());
+    const before=await state();
+    assert.equal(await page.locator('#old-places a').count(),4);
+    await page.locator('.lane-prints').click();
+    const dialog=page.locator('#lane-dialog[open]');
+    await dialog.waitFor();
+    for(const [id,width] of [['lane-left',1024],['lane-right',1821]]){
+      assert.equal(await dialog.locator('#'+id).evaluate(async img=>{await img.decode();return img.naturalWidth;}),width);
+    }
+    assert.equal(new URL(page.url()).searchParams.get('photo'),'waterlane');
+    const slider=dialog.locator('#lane-split');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.inputValue(),'51');
+    for(const amount of ['0','100','50']){
+      await dialog.locator('[data-split="'+amount+'"]').click();
+      assert.equal(await slider.inputValue(),amount);
+    }
+    await dialog.locator('#close-lane').click();
+    await dialog.waitFor({state:'hidden'});
+    assert.deepEqual(await state(),before);
+  } finally {await browser.close();}
+});
+
 test('逐站步行显示本站实拍并可返回同一进度', async () => {
   const browser = await chromium.launch({channel:process.env.ATLAS_BROWSER_CHANNEL || undefined});
   const home = process.env.ATLAS_URL || pathToFileURL(path.resolve(__dirname,'../index.html')).href;

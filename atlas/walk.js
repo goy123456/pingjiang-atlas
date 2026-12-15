@@ -125,7 +125,7 @@
     overview=!key; index=key ? names.indexOf(key) : 0; tour=!!parsed?.[2];
     const photoId=key || (comparing() && compareFocus);
     const stationPicture=photoId && (picture==='scroll'||(picture==='scene' && pictures.scenes[photoId]));
-    const knownPicture=Object.hasOwn(photos,picture)||stationPicture||(photoId && historical.lookup(picture));
+    const knownPicture=Object.hasOwn(photos,picture)||picture==='waterlane'||stationPicture||(photoId && historical.lookup(picture));
     panel=knownPicture?picture:null;
     if(params.get('map')==='bird')panel='bird';
     pendingCompare=comparing()?{focus:compareFocus,snapshot:history.state?.atlasCompare}:null;
@@ -169,8 +169,10 @@
     if(panelKey===displayedPanel)return;
     displayedPanel=panelKey;
     if(panel!=='bird'&&$('bird-dialog').open)$('bird-dialog').close();
-    if((!panel||panel==='bird')&&$('photo-dialog').open)$('photo-dialog').close();
+    if(panel!=='waterlane'&&$('lane-dialog').open)$('lane-dialog').close();
+    if((!panel||panel==='bird'||panel==='waterlane')&&$('photo-dialog').open)$('photo-dialog').close();
     if(!panel)return;
+    if(panel==='waterlane'){showLanePair();return;}
     if(panel==='bird'){if(!$('bird-dialog').open)$('bird-dialog').showModal();return;}
     const oldMap=panel==='scroll',archive=historical.lookup(panel);
     const pic=archive || (oldMap?pictures.scroll(st):panel==='scene'?pictures.scenes[st.id]:photos[panel]);
@@ -292,7 +294,7 @@
     }else{
       setLinkedText('intro-copy',overview?'白塔东路 → 大儒巷':phase==='link'?'往'+stations[index+1].name:st.lane+' · '+st.river);
     }
-    $('old-views').hidden=$('archive-link').hidden=$('departure').hidden=!comparing();
+    $('lane-pair').hidden=$('old-views').hidden=$('archive-link').hidden=$('departure').hidden=!comparing();
     const playHost=comparing() ? $('departure') : document.querySelector('.transport');
     if($('play').parentElement!==playHost)playHost.prepend($('play'));
     document.title=(overview?'八桥水巷':st.name+' · 八桥水巷')+' · 平江文化图志';
@@ -651,7 +653,8 @@
       const fraction=/\/w(\d+)$/.exec(a.hash);
       chooseStation(a.dataset.atlasStation,fraction?clamp(Number(fraction[1])/1000):0);
       if(inHistoricalReader)document.querySelector('.eh-station[aria-current="location"]')?.focus();
-    }else if(a.hasAttribute('data-home')){event.preventDefault();showOverview();}
+    }else if(a.hasAttribute('data-lane-pair')){event.preventDefault();openPanel('waterlane');}
+    else if(a.hasAttribute('data-home')){event.preventDefault();showOverview();}
     else if(a.id==='open-bird'){event.preventDefault();openPanel('bird');}
     else if((a.hash==='#route-index'||a.hash==='#old-views')&&a.pathname===location.pathname){
       const nav=$(a.hash.slice(1));
@@ -691,7 +694,40 @@
     history.pushState({atlasDepth:visitDepth()+1,atlasOverlay:false},'',url);readHash();render();
     focusHeading();
   });
-  for(const [dialog,button] of [['photo-dialog','close-photo'],['bird-dialog','close-bird']]){
+  const split=$('lane-split'),laneView=split.parentElement;
+  const laneImages=[$('lane-left'),$('lane-right')];
+  const splitButtons=document.querySelectorAll('[data-split]');
+  function revealLane(amount){
+    split.value=amount;
+    laneView.style.setProperty('--split',amount+'%');
+    laneView.classList.toggle('single',amount===0||amount===100);
+    split.setAttribute('aria-valuetext','雨巷 '+amount+'%，柳荫 '+(100-amount)+'%');
+    for(const button of splitButtons)button.setAttribute('aria-pressed',String(+button.dataset.split===amount));
+  }
+  split.oninput=()=>revealLane(split.valueAsNumber);
+  for(const button of splitButtons)button.onclick=()=>revealLane(+button.dataset.split);
+  function showLanePair(){
+    const failed=new Set();
+    $('lane-error').hidden=true;
+    split.disabled=false;
+    for(const button of splitButtons)button.disabled=false;
+    revealLane(50);
+    const prints=document.querySelectorAll('.lane-prints img');
+    laneImages.forEach((image,i)=>{
+      image.alt=prints[i].alt;
+      image.onerror=()=>{
+        failed.add(i);
+        split.disabled=true;
+        for(const button of splitButtons)button.disabled=true;
+        revealLane(i===0?0:100);
+        text('lane-error',failed.size===2?'两张照片暂未载入。':(i===0?'雨巷':'柳荫')+'暂未载入，先显示另一张。');
+        $('lane-error').hidden=false;
+      };
+      image.src=prints[i].src;
+    });
+    if(!$('lane-dialog').open)$('lane-dialog').showModal();
+  }
+  for(const [dialog,button] of [['photo-dialog','close-photo'],['bird-dialog','close-bird'],['lane-dialog','close-lane']]){
     $(button).onclick=closePanel;
     $(dialog).addEventListener('cancel',event=>{event.preventDefault();closePanel();});
   }
